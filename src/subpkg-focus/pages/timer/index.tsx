@@ -1,4 +1,4 @@
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text, Button, Image } from '@tarojs/components'
 import Taro, { useDidShow, useDidHide } from '@tarojs/taro'
 import { useState, useEffect, useRef } from 'react'
 import { startFocus, endFocus, fetchTodayFocus, fetchActiveFocus, type FocusDuration } from '@/utils/focus'
@@ -275,11 +275,11 @@ export default function FocusTimer() {
           <View className='mascot-card'>
             {equipped ? (
               <View className={`mascot-img-wrap ${equipped.rarity === 'rare' ? 'rare-shimmer' : ''}`}>
-                <View className='mascot-img' style={{ backgroundImage: `url(${getCollectionImageUrl(equipped.imageUrl)})` }} />
+                <Image className='mascot-img' src={getCollectionImageUrl(equipped.imageUrl)} mode='aspectFit' />
               </View>
             ) : (
               <View className='mascot-img-wrap'>
-                <View className='mascot-img' style={{ backgroundImage: `url(${pandaReading})` }} />
+                <Image className='mascot-img' src={pandaReading} mode='aspectFit' />
               </View>
             )}
             <Text className='mascot-hint'>
@@ -315,9 +315,13 @@ export default function FocusTimer() {
         <View className='focusing-phase'>
           <View className='focus-mascot-wrap'>
             {equipped ? (
-              <View className={`focus-mascot ${equipped.rarity === 'rare' ? 'rare-shimmer' : ''}`} style={{ backgroundImage: `url(${getCollectionImageUrl(equipped.imageUrl)})` }} />
+              <View className={`focus-mascot-inner ${equipped.rarity === 'rare' ? 'rare-shimmer' : ''}`}>
+                <Image className='focus-mascot' src={getCollectionImageUrl(equipped.imageUrl)} mode='aspectFit' />
+              </View>
             ) : (
-              <View className='focus-mascot' style={{ backgroundImage: `url(${pandaReading})` }} />
+              <View className='focus-mascot-inner'>
+                <Image className='focus-mascot' src={pandaReading} mode='aspectFit' />
+              </View>
             )}
           </View>
 
