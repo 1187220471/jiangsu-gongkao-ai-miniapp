@@ -16,7 +16,7 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 
 ## 当前迭代
 
-**目标**：等待微信审核结果（**1.0.4 已于 2026-10-07 提交**：包含 1.0.3 被拒后的内容板块隐藏整改 + 面试题型对齐 + 首页「内容板块见网页版」提示）；审核通过后验证方案 A 分享闭环、首页考试倒计时、内容板块隐藏效果与首页提示交互
+**目标**：**1.0.4 已于 2026-10-21 通过微信审核并正式上线**（2026-10-07 提交，含 1.0.3 被拒后的内容板块隐藏整改 + 面试题型对齐 + 首页「内容板块见网页版」提示）。**对外宣传口径以 `utils/features.ts` 的 `SHOW_NEWS=false` / `SHOW_MATERIALS=false` 为准——要闻与素材不可见，文案不得提及**。上线后待验证：方案 A 分享闭环、首页考试倒计时、内容板块隐藏效果、首页「点击复制网址」提示交互
 **已完成**：
 - Taro 初始化 + Tab 页面（首页/面试/申论/要闻/我的；后因资讯类目限制隐藏要闻 → 4 个）+ 6 个分包（practice/zhenti/shenlun/history/supply/focus）
 - 微信登录（`/api/auth/wechat-login`） + 绑号制（Web 主账号 + 微信扫码绑定）
@@ -50,6 +50,7 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 | 真机调试栈溢出 | Taro 调试器 source map 注入冲突 | 使用预览模式代替真机调试 |
 | 字体太小 | Taro 默认 `designWidth=750`，px 转 rpx 后缩小一倍 | 改为 `designWidth: 375`（转换比例 2:1）|
 | **组件 SCSS 不生效** | Taro 不编译 `src/components/**/*.scss` | **必须用内联 style**（语音按钮、ImageUploader 等都改内联） |
+| **卡片/角色图真机空白** | 小程序 `background-image` **不支持引用包内本地资源**（仅网络地址或 base64），Taro 编译后指向 `assets/` 即不渲染；**模拟器正常、仅真机复现**（2026-10-21 专注页踩坑） | 一律用 `<Image src mode='aspectFit'>`，不要用 `style={{backgroundImage}}` 渲染包内图 |
 | 语音 SDK 路径报错 | 相对路径错误 | `../aliyun-nls/st` → `../../utils/aliyun-nls/st` |
 | `process is not defined` | 小程序无 `process.env` | 删除环境变量引用，Token/AppKey 从后端 `/api/voice/aliyun-token` 获取 |
 | 阿里云 Token 接口 500 | Vercel 阻断 HTTP 出站，且 AccessKey 被删 | endpoint 改为 `https://`，重新创建 AccessKey，后端加缓存 |
