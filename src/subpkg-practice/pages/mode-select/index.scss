@@ -118,6 +118,85 @@
   font-weight: bold;
 }
 
+/* 出题偏好 */
+.prefs {
+  padding-bottom: 16px;
+}
+
+.pref-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 14px 14px 12px;
+  margin-bottom: 12px;
+  transition: opacity 0.2s ease;
+}
+
+/* 非进阶时设问角度不生效，视觉上压暗但仍可提前选好 */
+.pref-card.muted {
+  opacity: 0.55;
+}
+
+.pref-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pref-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.pref-badge {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.chip-text {
+  font-size: 13px;
+  color: #475569;
+  display: block;
+}
+
+.chip-text.active {
+  color: #1d4ed8;
+  font-weight: 500;
+}
+
+.pref-note {
+  font-size: 12px;
+  color: #9ca3af;
+  line-height: 1.5;
+  display: block;
+  margin-top: 10px;
+}
+
 /* 底部按钮 */
 .footer {
   padding: 12px 16px 24px;

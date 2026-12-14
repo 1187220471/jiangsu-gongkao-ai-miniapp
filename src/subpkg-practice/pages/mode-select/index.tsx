@@ -3,6 +3,13 @@ import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
 import { interviewTypeLabel, type InterviewType } from '../../../utils/interviewTypes'
+import {
+  ASK_MODE_OPTIONS,
+  ANGLE_OPTIONS,
+  STANCE_OPTIONS,
+  type AskMode,
+  type Stance,
+} from '../../../utils/questionOptions'
 
 // 题型 id 与 Web 端 /api/questions/generate 对齐；中文名统一由 utils/interviewTypes 提供
 const questionTypes: Array<{ id: InterviewType; desc: string; color: string; icon: string }> = [
@@ -17,6 +24,10 @@ const questionTypes: Array<{ id: InterviewType; desc: string; color: string; ico
 
 export default function ModeSelect() {
   const [selectedType, setSelectedType] = useState('')
+  const [askMode, setAskMode] = useState<AskMode>('random')
+  const [stance, setStance] = useState<Stance>('random')
+  // 默认「综合」，这样切到进阶不必额外校验；只在进阶时下发给后端
+  const [angle, setAngle] = useState('comprehensive')
   const [loading, setLoading] = useState(false)
 
   const handleSelect = (id: string) => {
@@ -41,7 +52,10 @@ export default function ModeSelect() {
         },
         data: {
           type: selectedType,
-          mode: 'single',
+          askMode,
+          stance,
+          // 与 Web 一致：仅进阶问法才带设问角度
+          angle: askMode === 'advanced' ? angle : undefined,
         },
       })
 
@@ -65,11 +79,11 @@ export default function ModeSelect() {
       {/* Header */}
       <View className='header'>
         <Text className='header-title'>选择题型</Text>
-        <Text className='header-subtitle'>选择你要练习的面试题型</Text>
+        <Text className='header-subtitle'>选择题型，并可按需调整出题偏好</Text>
       </View>
 
-      {/* 题型卡片网格 */}
       <ScrollView className='card-grid' scrollY>
+        {/* 题型卡片网格 */}
         <View className='card-container'>
           {questionTypes.map((type) => (
             <View
@@ -100,6 +114,64 @@ export default function ModeSelect() {
               )}
             </View>
           ))}
+        </View>
+
+        {/* 出题偏好 */}
+        <View className='prefs'>
+          <View className='pref-card'>
+            <View className='pref-head'>
+              <Text className='pref-title'>问法</Text>
+            </View>
+            <View className='chips'>
+              {ASK_MODE_OPTIONS.map((item) => (
+                <View
+                  key={item.key}
+                  className={`chip ${askMode === item.key ? 'active' : ''}`}
+                  onClick={() => setAskMode(item.key)}
+                >
+                  <Text className={`chip-text ${askMode === item.key ? 'active' : ''}`}>{item.label}</Text>
+                </View>
+              ))}
+            </View>
+            <Text className='pref-note'>社会现象 / 态度观点 / 组织管理：进阶约 30%；其他题型约 10%</Text>
+          </View>
+
+          <View className='pref-card'>
+            <View className='pref-head'>
+              <Text className='pref-title'>题目取向</Text>
+            </View>
+            <View className='chips'>
+              {STANCE_OPTIONS.map((item) => (
+                <View
+                  key={item.key}
+                  className={`chip ${stance === item.key ? 'active' : ''}`}
+                  onClick={() => setStance(item.key)}
+                >
+                  <Text className={`chip-text ${stance === item.key ? 'active' : ''}`}>{item.label}</Text>
+                </View>
+              ))}
+            </View>
+            <Text className='pref-note'>社会 / 态度 / 组织：正向约 65%；其他题型默认问题导向</Text>
+          </View>
+
+          <View className={`pref-card ${askMode === 'advanced' ? '' : 'muted'}`}>
+            <View className='pref-head'>
+              <Text className='pref-title'>设问角度</Text>
+              <Text className='pref-badge'>仅进阶生效</Text>
+            </View>
+            <View className='chips'>
+              {ANGLE_OPTIONS.map((item) => (
+                <View
+                  key={item.key}
+                  className={`chip ${angle === item.key ? 'active' : ''}`}
+                  onClick={() => setAngle(item.key)}
+                >
+                  <Text className={`chip-text ${angle === item.key ? 'active' : ''}`}>{item.label}</Text>
+                </View>
+              ))}
+            </View>
+            <Text className='pref-note'>不限定视角时选「综合」，由 AI 自行组织背景、意义、问题与对策</Text>
+          </View>
         </View>
       </ScrollView>
 
