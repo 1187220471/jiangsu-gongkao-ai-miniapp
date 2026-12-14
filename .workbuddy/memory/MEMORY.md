@@ -51,6 +51,7 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 | 字体太小 | Taro 默认 `designWidth=750`，px 转 rpx 后缩小一倍 | 改为 `designWidth: 375`（转换比例 2:1）|
 | **组件 SCSS 不生效** | Taro 不编译 `src/components/**/*.scss` | **必须用内联 style**（语音按钮、ImageUploader 等都改内联） |
 | **卡片/角色图真机空白** | 小程序 `background-image` **不支持引用包内本地资源**（仅网络地址或 base64），Taro 编译后指向 `assets/` 即不渲染；**模拟器正常、仅真机复现**（2026-10-21 专注页踩坑） | 一律用 `<Image src mode='aspectFit'>`，不要用 `style={{backgroundImage}}` 渲染包内图 |
+| **后台改域名仍报「不在合法域名列表」** | 「详情 → 域名信息」面板与**运行时白名单不同步**：那个圆形刷新按钮只刷显示，不重新注入；运行时白名单在启动/编译时从后台拉取（2026-12-14 配 `wss://asr.cloud.tencent.com` 踩坑） | 点一次**「编译」**重新注入；仍不行就 Cmd+Q 彻底退出工具重开。另：Console 里手调 `wx.connectSocket` 走独立 VM，未必享项目白名单，应以真实按钮路径为准 |
 | 语音 SDK 路径报错 | 相对路径错误 | `../aliyun-nls/st` → `../../utils/aliyun-nls/st` |
 | `process is not defined` | 小程序无 `process.env` | 删除环境变量引用，Token/AppKey 从后端 `/api/voice/aliyun-token` 获取 |
 | 阿里云 Token 接口 500 | Vercel 阻断 HTTP 出站，且 AccessKey 被删 | endpoint 改为 `https://`，重新创建 AccessKey，后端加缓存 |
@@ -101,12 +102,17 @@ subpkg-history/     ← 练习记录（列表/详情）
 subpkg-supply/      ← 补给站（抽卡机/图鉴/详情）
 ```
 
-### 语音答题实现
+### 语音答题实现（2026-12-14 已迁腾讯云 ASR 2.0）
 - 组件：`src/components/VoiceInput/index.tsx`（**全内联样式**，Taro 不编译组件 SCSS）
-- SDK：`src/utils/aliyun-nls/`（精简版，仅 st.js/nls.js/token.js 等核心文件）
-- 后端：`/api/voice/aliyun-token`（`@alicloud/pop-core` 获取临时 Token，进程内缓存）
-- 流程：按住录音（16kHz PCM）+ 同时取 Token → WebSocket 连 `wss://nls-gateway.cn-shanghai.aliyuncs.com/ws/v1` → 实时发 chunk 收 interim 结果 → 松开发送停止指令取最终文本
+- 逻辑：`src/utils/tencentAsr.ts`（与 Web `src/lib/tencentAsrShared.ts` **同构副本**，改逻辑两端同步）
+- 后端：`/api/voice/tencent-sign` 下发已签名 wss URL（SecretKey 不下发小程序）。Web 端另有 `cos-sign` / `tencent-file` 供浏览器上传录音，小程序不用
+- 流程：按住 → 立即 `recorder.start({format:'PCM', sampleRate:16000, numberOfChannels:1, frameSize:8})` → 并行拉签名 → `Taro.connectSocket` → `onFrameRecorded` 发 ArrayBuffer（未连通先缓存，`onOpen` 回放）→ 松手发 `{type:'end'}` → 等 `final:1`，兜底 2.5s
+- **顺序不能反**：拉签名要 1–2 秒，若「连上再录音」会吞掉开头，且用户快速松手时录音停不下来
+- 必须在小程序后台配 **socket 合法域名 `wss://asr.cloud.tencent.com`**（旧阿里云方案对应 `wss://nls-gateway.cn-shanghai.aliyuncs.com`）
 - 注意：小程序组件 SCSS 不编译，必须用内联 style；真机与模拟器表现差异大，务必真机测试
+- **使用位置（重要）**：语音只挂在**面试类**作答页——单题 `subpkg-practice/pages/question`、套题 `set-question`、自定义题 `custom`、真题复盘 `subpkg-zhenti/pages/detail`；**申论 `subpkg-shenlun/pages/detail` 不要放语音**，写作场景用打字/OCR。与 Web 端分布一致（Web 也只在 practice / set answer / zhenti / custom-question）。2026-12-14 曾把语音错挂在申论、而面试练习一个都没有，属功能位置错配，已纠正
+- 套题是多题数组状态，回填要走 `handleVoiceChange` 适配器：VoiceInput 以 updater 形式回调，需算出「当前题」完整文本再写回，否则会串题
+- 历史教训：2026-12-11 只在 Web 端完成迁移并删了 `/api/voice/aliyun-token`，小程序仍请求该接口 → **404 不可用 3 天**；12-14 小程序侧补齐，`src/utils/aliyun-nls/` 已移除
 
 ### 每日任务状态机
 - 工具模块：`src/utils/dailyTask.ts`
