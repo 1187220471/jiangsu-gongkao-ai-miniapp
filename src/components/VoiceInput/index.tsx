@@ -1,11 +1,17 @@
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import {
+  emptyTencentAsrSliceState,
+  mergeTencentAsrSlice,
+  parseTencentAsrMessage,
+  type TencentAsrSliceState,
+} from '../../utils/tencentAsr'
 
-const SpeechTranscription = require('../../utils/aliyun-nls/st')
-
-const NLS_URL = 'wss://nls-gateway.cn-shanghai.aliyuncs.com/ws/v1'
 const API_BASE = 'https://www.mianshidati.xyz'
+
+/** 松手后等待服务端 final 结果的兜底上限 */
+const FINAL_TIMEOUT = 2500
 
 interface VoiceInputProps {
   onTextChange: (text: string) => void
@@ -91,76 +97,134 @@ const STYLES = {
   } as React.CSSProperties,
 }
 
-export default function VoiceInput({ onTextChange, value, placeholder = '按住 说话' }: VoiceInputProps) {
+export default function VoiceInput({ onTextChange, placeholder = '按住 说话' }: VoiceInputProps) {
   const [isRecording, setIsRecording] = useState(false)
   const [interimText, setInterimText] = useState('')
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [initing, setIniting] = useState(true)
 
-  const stRef = useRef<any>(null)
   const recorderRef = useRef<any>(null)
-  const tokenRef = useRef<string>('')
-  const appKeyRef = useRef<string>('')
-  const audioBufferRef = useRef<ArrayBuffer[]>([])
+  const socketRef = useRef<any>(null)
   const recordingLockRef = useRef(false)
   const interimTextRef = useRef('')
   const resultAppliedRef = useRef(false)
+  // 当前会话的分片合并状态与完整文本
+  const sliceStateRef = useRef<TencentAsrSliceState>(emptyTencentAsrSliceState())
+  const fullTextRef = useRef('')
+  // 是否已收到服务端 final，避免重复提交
+  const finalReceivedRef = useRef(false)
+  const finalTimerRef = useRef<any>(null)
+  // 录音是否已停止（用户松手），此时不再发送音频帧
+  const stoppedRef = useRef(false)
+  // socket 是否已连通；未连通期间的音频帧先缓存，连上后回放
+  const socketOpenRef = useRef(false)
+  const pendingFramesRef = useRef<ArrayBuffer[]>([])
+  // 最新一次 finalize，供只注册一次的录音回调使用
+  const finalizeRef = useRef<(text: string) => void>(() => {})
 
-  const fetchToken = useCallback(async () => {
+  /** 取腾讯云 WebSocket 签名 URL；SecretKey 不下发小程序 */
+  const fetchSign = useCallback(async () => {
     setIniting(true)
     setError('')
     try {
       const token = Taro.getStorageSync('token')
       const res = await Taro.request({
-        url: `${API_BASE}/api/voice/aliyun-token`,
+        url: `${API_BASE}/api/voice/tencent-sign`,
         header: { Authorization: `Bearer ${token}` },
         timeout: 35000,
       })
-      if (res.data && res.data.token && res.data.appKey) {
-        tokenRef.current = res.data.token
-        appKeyRef.current = res.data.appKey
+      if (res.data && res.data.url) {
         setReady(true)
         setError('')
       } else {
-        throw new Error(res.data?.error || '获取Token失败')
+        throw new Error(res.data?.error || '获取签名失败')
       }
     } catch (e: any) {
-      console.error('获取Token失败:', e)
+      console.error('获取语音签名失败:', e)
       setReady(false)
-      setError('语音识别服务初始化失败，请检查网络后重试')
+      setError(e?.message || '语音识别服务初始化失败，请检查网络后重试')
     } finally {
       setIniting(false)
     }
   }, [])
 
   useEffect(() => {
-    fetchToken()
-  }, [fetchToken])
+    fetchSign()
+  }, [fetchSign])
 
+  /** 提交最终文本（保持原有一次性回填语义） */
+  const applyFinalText = useCallback((text: string) => {
+    if (!text || resultAppliedRef.current) return
+    onTextChange((prev) => prev + (prev ? ' ' : '') + text)
+    resultAppliedRef.current = true
+  }, [onTextChange])
+
+  /** 收尾：提交文本、关闭 socket、复位状态 */
+  const finalize = useCallback((text: string) => {
+    if (finalTimerRef.current) {
+      clearTimeout(finalTimerRef.current)
+      finalTimerRef.current = null
+    }
+    finalReceivedRef.current = true
+    applyFinalText(text)
+    const task = socketRef.current
+    socketRef.current = null
+    socketOpenRef.current = false
+    pendingFramesRef.current = []
+    if (task) {
+      try { task.close({ code: 1000 }) } catch (e) {}
+    }
+    setInterimText('')
+    interimTextRef.current = ''
+    setIsRecording(false)
+    recordingLockRef.current = false
+  }, [applyFinalText])
+
+  useEffect(() => {
+    finalizeRef.current = finalize
+  }, [finalize])
+
+  // 录音器回调只注册一次：小程序 RecorderManager 是单例，重复注册会让每帧回调多次
   useEffect(() => {
     const recorder = Taro.getRecorderManager()
     recorderRef.current = recorder
 
     const handleFrame = (res: any) => {
+      if (stoppedRef.current) return
       if (!res.frameBuffer) return
-      const st = stRef.current
-      if (!st || !st.sendAudio(res.frameBuffer)) {
-        audioBufferRef.current.push(res.frameBuffer)
+      const task = socketRef.current
+      if (task && socketOpenRef.current) {
+        try {
+          task.send({ data: res.frameBuffer })
+        } catch (e) {
+          console.error('发送音频帧失败:', e)
+        }
+      } else {
+        // 签名/连接还没就绪，先攒着，onOpen 后按序回放
+        pendingFramesRef.current.push(res.frameBuffer)
       }
     }
 
     const handleStart = () => setIsRecording(true)
 
+    // 用户松手后 recorder 停止：通知服务端 end，等它返回最终结果
     const handleStop = () => {
-      const st = stRef.current
-      stRef.current = null
-      audioBufferRef.current = []
-      if (st) {
-        st.close().catch(() => {})
-      }
       setIsRecording(false)
-      recordingLockRef.current = false
+      const task = socketRef.current
+      if (!task) {
+        finalizeRef.current(fullTextRef.current || interimTextRef.current)
+        return
+      }
+      if (!socketOpenRef.current) {
+        // 还没连上，onOpen 里会补发 end
+        return
+      }
+      try { task.send({ data: JSON.stringify({ type: 'end' }) }) } catch (e) {}
+      // 兜底：万一服务端不回 final，用已识别内容收尾
+      finalTimerRef.current = setTimeout(() => {
+        finalizeRef.current(fullTextRef.current || interimTextRef.current)
+      }, FINAL_TIMEOUT)
     }
 
     const handleError = (err: any) => {
@@ -168,6 +232,14 @@ export default function VoiceInput({ onTextChange, value, placeholder = '按住 
       setError(`录音失败：${err?.message || '请重试'}`)
       setIsRecording(false)
       recordingLockRef.current = false
+      stoppedRef.current = true
+      const task = socketRef.current
+      socketRef.current = null
+      socketOpenRef.current = false
+      pendingFramesRef.current = []
+      if (task) {
+        try { task.close({ code: 1000 }) } catch (e) {}
+      }
     }
 
     recorder.onFrameRecorded(handleFrame)
@@ -177,77 +249,16 @@ export default function VoiceInput({ onTextChange, value, placeholder = '按住 
 
     return () => {
       try { recorder.stop() } catch (e) {}
+      if (finalTimerRef.current) clearTimeout(finalTimerRef.current)
+      const task = socketRef.current
+      socketRef.current = null
+      socketOpenRef.current = false
+      pendingFramesRef.current = []
+      if (task) {
+        try { task.close({ code: 1000 }) } catch (e) {}
+      }
     }
   }, [])
-
-  const applyFinalText = useCallback((text: string) => {
-    if (!text || resultAppliedRef.current) return
-    onTextChange((prev) => prev + (prev ? ' ' : '') + text)
-    resultAppliedRef.current = true
-  }, [onTextChange])
-
-  const initST = useCallback(async () => {
-    if (!tokenRef.current || !appKeyRef.current) {
-      await fetchToken()
-    }
-    if (!tokenRef.current || !appKeyRef.current) {
-      throw new Error('语音识别服务未就绪')
-    }
-
-    const st = new SpeechTranscription({
-      url: NLS_URL,
-      appkey: appKeyRef.current,
-      token: tokenRef.current,
-    })
-
-    st.on('started', () => {
-      const buffer = audioBufferRef.current
-      audioBufferRef.current = []
-      buffer.forEach((frame) => st.sendAudio(frame))
-    })
-
-    st.on('changed', (msg: string) => {
-      try {
-        const obj = JSON.parse(msg)
-        if (obj.payload && obj.payload.result) {
-          setInterimText(obj.payload.result)
-          interimTextRef.current = obj.payload.result
-        }
-      } catch (e) {}
-    })
-
-    st.on('completed', (msg: string) => {
-      try {
-        const obj = JSON.parse(msg)
-        const finalText = (obj.payload && obj.payload.result) || interimTextRef.current
-        applyFinalText(finalText)
-      } catch (e) {}
-      setInterimText('')
-      interimTextRef.current = ''
-      setIsRecording(false)
-      recordingLockRef.current = false
-    })
-
-    st.on('failed', (msg: string) => {
-      console.error('语音识别失败:', msg)
-      applyFinalText(interimTextRef.current)
-      setInterimText('')
-      interimTextRef.current = ''
-      setError('语音识别失败，请重试')
-      setIsRecording(false)
-      recordingLockRef.current = false
-    })
-
-    st.on('closed', () => {
-      applyFinalText(interimTextRef.current)
-      setInterimText('')
-      interimTextRef.current = ''
-      setIsRecording(false)
-      recordingLockRef.current = false
-    })
-
-    return st
-  }, [fetchToken, applyFinalText])
 
   const startRecording = useCallback(async () => {
     if (recordingLockRef.current) return
@@ -259,6 +270,13 @@ export default function VoiceInput({ onTextChange, value, placeholder = '按住 
 
     setError('')
     recordingLockRef.current = true
+    stoppedRef.current = false
+    finalReceivedRef.current = false
+    resultAppliedRef.current = false
+    sliceStateRef.current = emptyTencentAsrSliceState()
+    fullTextRef.current = ''
+    interimTextRef.current = ''
+    setInterimText('')
 
     try {
       const { authSetting } = await Taro.getSetting()
@@ -266,11 +284,7 @@ export default function VoiceInput({ onTextChange, value, placeholder = '按住 
         await Taro.authorize({ scope: 'scope.record' })
       }
 
-      audioBufferRef.current = []
-      interimTextRef.current = ''
-      resultAppliedRef.current = false
-      setInterimText('')
-
+      // 先开录音，避免等签名（1~2 秒）期间用户说的话被吞；帧先缓存
       recorderRef.current.start({
         duration: 600000,
         numberOfChannels: 1,
@@ -279,19 +293,95 @@ export default function VoiceInput({ onTextChange, value, placeholder = '按住 
         frameSize: 8,
       })
 
-      const st = await initST()
-      stRef.current = st
-      await st.start(st.defaultStartParams())
+      // 每次会话都要新的签名（voice_id 与过期时间都会变）
+      const token = Taro.getStorageSync('token')
+      const signRes = await Taro.request({
+        url: `${API_BASE}/api/voice/tencent-sign`,
+        header: { Authorization: `Bearer ${token}` },
+        timeout: 35000,
+      })
+      const signData: any = signRes.data || {}
+      if (!signData.url) {
+        throw new Error(signData.error || '获取语音识别签名失败')
+      }
+
+      const task = await Taro.connectSocket({ url: signData.url })
+      socketRef.current = task
+
+      task.onMessage((msg: any) => {
+        if (finalReceivedRef.current) return
+        let data: any
+        try {
+          data = JSON.parse(msg.data)
+        } catch (e) {
+          return
+        }
+        const parsed = parseTencentAsrMessage(data)
+        if (parsed.code && parsed.code !== 0) {
+          setError(parsed.message || '语音识别失败，请重试')
+          finalizeRef.current(fullTextRef.current || interimTextRef.current)
+          return
+        }
+        if (parsed.text) {
+          const merged = mergeTencentAsrSlice(sliceStateRef.current, parsed)
+          sliceStateRef.current = merged.state
+          fullTextRef.current = merged.fullText
+          interimTextRef.current = merged.fullText
+          setInterimText(merged.fullText)
+        }
+        if (parsed.final) {
+          finalizeRef.current(fullTextRef.current || interimTextRef.current)
+        }
+      })
+
+      task.onError((err: any) => {
+        console.error('语音 WebSocket 错误:', err)
+        if (finalReceivedRef.current) return
+        setError('语音识别连接错误，请重试')
+        finalizeRef.current(fullTextRef.current || interimTextRef.current)
+      })
+
+      task.onClose(() => {
+        if (finalReceivedRef.current) return
+        // 服务端在 final 后主动关闭属正常，此时用已识别内容收尾
+        finalizeRef.current(fullTextRef.current || interimTextRef.current)
+      })
+
+      task.onOpen(() => {
+        socketOpenRef.current = true
+        // 回放连上之前攒下的音频帧
+        const buffered = pendingFramesRef.current
+        pendingFramesRef.current = []
+        for (const frame of buffered) {
+          try { task.send({ data: frame }) } catch (e) {}
+        }
+        // 用户已经松手了，直接收尾，避免白录
+        if (stoppedRef.current) {
+          try { task.send({ data: JSON.stringify({ type: 'end' }) }) } catch (e) {}
+          finalTimerRef.current = setTimeout(() => {
+            finalizeRef.current(fullTextRef.current || interimTextRef.current)
+          }, FINAL_TIMEOUT)
+        }
+      })
     } catch (e: any) {
       console.error('启动录音失败:', e)
-      setError(`启动录音失败：${e?.message || '请检查权限'}`)
+      setError(`启动录音失败：${e?.message || '请检查权限或网络'}`)
       setIsRecording(false)
       recordingLockRef.current = false
+      stoppedRef.current = true
       try { recorderRef.current?.stop() } catch (err) {}
+      const task = socketRef.current
+      socketRef.current = null
+      socketOpenRef.current = false
+      pendingFramesRef.current = []
+      if (task) {
+        try { task.close({ code: 1000 }) } catch (err) {}
+      }
     }
-  }, [initST, ready])
+  }, [ready])
 
   const stopRecording = useCallback(() => {
+    stoppedRef.current = true
     if (recorderRef.current) {
       recorderRef.current.stop()
     }
@@ -322,7 +412,7 @@ export default function VoiceInput({ onTextChange, value, placeholder = '按住 
         <View style={STYLES.errorBox}>
           <Text>{error}</Text>
           {!ready && (
-            <Text style={STYLES.retryText} onTap={fetchToken}>点击重试</Text>
+            <Text style={STYLES.retryText} onTap={fetchSign}>点击重试</Text>
           )}
         </View>
       )}
