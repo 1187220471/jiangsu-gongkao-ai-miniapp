@@ -2,16 +2,17 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
+import { interviewTypeLabel, type InterviewType } from '../../../utils/interviewTypes'
 
-// 题型与 Web 端对齐（id 需与 /api/questions/generate 的 typeMap 一致）
-const questionTypes = [
-  { id: 'social', name: '社会现象类', desc: '政策落地、民生热点', color: '#3b82f6', icon: '🔍' },
-  { id: 'attitude', name: '态度观点类', desc: '名言观点、政策理解', color: '#2563eb', icon: '💭' },
-  { id: 'organize', name: '组织管理类', desc: '活动策划、方案执行', color: '#10b981', icon: '📋' },
-  { id: 'emergency', name: '应急应变类', desc: '突发事件、危机处理', color: '#f59e0b', icon: '🚨' },
-  { id: 'relationship', name: '人际关系类', desc: '同事矛盾、沟通协调', color: '#8b5cf6', icon: '🤝' },
-  { id: 'self', name: '自我认知类', desc: '个人经历、职业规划', color: '#ec4899', icon: '👤' },
-  { id: 'situational', name: '情景模拟类', desc: '角色扮演、现场模拟', color: '#06b6d4', icon: '🎭' },
+// 题型 id 与 Web 端 /api/questions/generate 对齐；中文名统一由 utils/interviewTypes 提供
+const questionTypes: Array<{ id: InterviewType; desc: string; color: string; icon: string }> = [
+  { id: 'social', desc: '政策落地、民生热点', color: '#3b82f6', icon: '🔍' },
+  { id: 'attitude', desc: '名言观点、政策理解', color: '#2563eb', icon: '💭' },
+  { id: 'organize', desc: '活动策划、方案执行', color: '#10b981', icon: '📋' },
+  { id: 'emergency', desc: '突发事件、危机处理', color: '#f59e0b', icon: '🚨' },
+  { id: 'relationship', desc: '同事矛盾、沟通协调', color: '#8b5cf6', icon: '🤝' },
+  { id: 'self', desc: '个人经历、职业规划', color: '#ec4899', icon: '👤' },
+  { id: 'situational', desc: '角色扮演、现场模拟', color: '#06b6d4', icon: '🎭' },
 ]
 
 export default function ModeSelect() {
@@ -86,7 +87,7 @@ export default function ModeSelect() {
                   <Text className='icon-text' style={{ color: type.color }}>{type.icon}</Text>
                 </View>
                 <Text className='card-name' style={{ color: selectedType === type.id ? type.color : '#1e293b' }}>
-                  {type.name}
+                  {interviewTypeLabel(type.id)}
                 </Text>
               </View>
               {/* 描述 */}

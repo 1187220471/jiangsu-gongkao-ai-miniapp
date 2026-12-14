@@ -5,6 +5,7 @@ import iconMicrophone from '../../assets/icons/microphone.png'
 import iconScroll from '../../assets/icons/scroll.png'
 import iconNewspaper from '../../assets/icons/newspaper.png'
 import iconClock from '../../assets/icons/clock.png'
+import { INTERVIEW_TYPES } from '../../utils/interviewTypes'
 
 interface SectionItem {
   title: string
@@ -148,9 +149,9 @@ export default function Interview() {
       <View className='types-section'>
         <Text className='types-title'>支持的面试题型</Text>
         <View className='types-grid'>
-          {['社会现象类', '态度观点类', '组织管理类', '应急应变类', '人际关系类', '自我认知类', '情景模拟类'].map((type) => (
-            <View key={type} className='type-tag'>
-              <Text className='type-text'>{type}</Text>
+          {INTERVIEW_TYPES.map(({ key, label }) => (
+            <View key={key} className='type-tag'>
+              <Text className='type-text'>{label}</Text>
             </View>
           ))}
         </View>

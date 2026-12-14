@@ -192,7 +192,8 @@
       text-align: center;
 
       .stat-value {
-        font-size: 22px;
+        // 三格并排后宽度变窄，字号收小避免「16.1分」折行
+        font-size: 19px;
         font-weight: 700;
         color: #111827;
         margin-bottom: 4px;

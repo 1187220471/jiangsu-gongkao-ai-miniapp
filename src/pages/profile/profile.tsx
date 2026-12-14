@@ -20,6 +20,7 @@ interface UserProfile {
   stats: {
     totalPractices: number
     avgScore: number | null
+    shenlunScoreRate: number | null
   }
 }
 
@@ -264,9 +265,15 @@ export default function Profile() {
                 </View>
                 <View className='stat-item'>
                   <Text className='stat-value'>
-                    {profile.stats.avgScore ? `${profile.stats.avgScore}分` : '—'}
+                    {profile.stats.avgScore != null ? `${profile.stats.avgScore}分` : '—'}
                   </Text>
-                  <Text className='stat-label'>平均得分</Text>
+                  <Text className='stat-label'>面试平均</Text>
+                </View>
+                <View className='stat-item'>
+                  <Text className='stat-value'>
+                    {profile.stats.shenlunScoreRate != null ? `${profile.stats.shenlunScoreRate}%` : '—'}
+                  </Text>
+                  <Text className='stat-label'>申论得分率</Text>
                 </View>
               </View>
             </View>
