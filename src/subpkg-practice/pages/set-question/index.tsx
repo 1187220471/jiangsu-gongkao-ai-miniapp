@@ -2,6 +2,7 @@ import { View, Text, ScrollView, Textarea } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './index.scss'
+import VoiceInput from '../../../components/VoiceInput'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
 
@@ -51,6 +52,20 @@ export default function SetQuestionPage() {
     const newAnswers = [...answers]
     newAnswers[currentIndex] = value
     setAnswers(newAnswers)
+  }
+
+  /**
+   * 语音回填：VoiceInput 内部以 updater 形式回调（它假设上层是 useState），
+   * 这里是数组状态，需先算出「当前题」的完整文本再写回，避免串到别的题。
+   * 用 setAnswers 的函数形式取最新值，防止语音与手动输入同时发生时的覆盖。
+   */
+  const handleVoiceChange = (next: any) => {
+    const apply = (base: string) => (typeof next === 'function' ? next(base) : next)
+    setAnswers((prev) => {
+      const copy = [...prev]
+      copy[currentIndex] = apply(prev[currentIndex] || '')
+      return copy
+    })
   }
 
   const handlePrev = () => {
@@ -217,6 +232,13 @@ export default function SetQuestionPage() {
           autoHeight
         />
         <Text className='answer-count'>{(answers[currentIndex] || '').length}/2000</Text>
+
+        {/* 语音作答：结果只写回当前题 */}
+        <VoiceInput
+          value={answers[currentIndex] || ''}
+          onTextChange={handleVoiceChange}
+          placeholder='按住 说话'
+        />
       </View>
 
       {/* 导航按钮 */}

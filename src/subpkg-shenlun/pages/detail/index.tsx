@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, ScrollView, Textarea, Button } from '@tarojs/components'
-import VoiceInput from '../../../components/VoiceInput'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
 import './index.scss'
@@ -296,13 +295,6 @@ export default function ShenlunDetail() {
                   maxlength={5000}
                 />
                 <Text className='word-count'>已输入 {userAnswer.length} 字</Text>
-
-                {/* 语音输入 */}
-                <VoiceInput
-                  value={userAnswer}
-                  onTextChange={setUserAnswer}
-                  placeholder='按住 说话'
-                />
 
                 <Button
                   className='submit-btn'

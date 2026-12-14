@@ -2,6 +2,7 @@ import { View, Text, Textarea, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
+import VoiceInput from '../../../components/VoiceInput'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
 
@@ -116,6 +117,13 @@ export default function Question() {
           autoHeight
         />
         <Text className='answer-count'>{answer.length}/2000</Text>
+
+        {/* 语音作答：面试是口头答题场景 */}
+        <VoiceInput
+          value={answer}
+          onTextChange={setAnswer}
+          placeholder='按住 说话'
+        />
       </View>
 
       {/* 参考答案区域 */}

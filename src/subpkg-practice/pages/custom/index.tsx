@@ -2,6 +2,7 @@ import { View, Text, ScrollView, Textarea } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
+import VoiceInput from '../../../components/VoiceInput'
 
 export default function CustomQuestion() {
   const [question, setQuestion] = useState('')
@@ -155,6 +156,13 @@ export default function CustomQuestion() {
           autoHeight
         />
         <Text className='input-count'>{answer.length}/2000</Text>
+
+        {/* 语音作答：只挂在作答区，题目输入框保持打字 */}
+        <VoiceInput
+          value={answer}
+          onTextChange={setAnswer}
+          placeholder='按住 说话'
+        />
       </View>
 
       {/* 提交批改 */}
