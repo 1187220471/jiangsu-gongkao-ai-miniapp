@@ -82,6 +82,7 @@ export default function Profile() {
             url: 'https://www.mianshidati.xyz/api/auth/wechat-login',
             method: 'POST',
             data: { code: res.code },
+            timeout: 15000,
             success: (loginRes) => {
               if (loginRes.data && loginRes.data.token) {
                 Taro.setStorageSync('token', loginRes.data.token)
@@ -96,8 +97,13 @@ export default function Profile() {
                 })
               }
             },
-            fail: () => {
-              Taro.showToast({ title: '登录失败', icon: 'none' })
+            fail: (err: any) => {
+              const raw = String(err?.errMsg || err?.message || '')
+              const timedOut = raw.toLowerCase().indexOf('timeout') >= 0
+              Taro.showToast({
+                title: timedOut ? '登录超时，请重试' : '登录失败',
+                icon: 'none',
+              })
             },
             complete: () => {
               setLoading(false)

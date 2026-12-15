@@ -63,6 +63,7 @@ interface CollectionItem {
 
 export default function Index() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [loggingIn, setLoggingIn] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [token, setToken] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -152,6 +153,8 @@ export default function Index() {
   }
 
   const handleLogin = async () => {
+    if (loggingIn) return
+    setLoggingIn(true)
     try {
       const { code } = await Taro.login()
       console.log('获取到 code:', code)
@@ -160,6 +163,7 @@ export default function Index() {
         url: 'https://www.mianshidati.xyz/api/auth/wechat-login',
         method: 'POST',
         data: { code },
+        timeout: 15000,
       })
 
       console.log('后端返回:', res.data)
@@ -171,9 +175,16 @@ export default function Index() {
         console.error('登录失败:', res.data)
         Taro.showToast({ title: res.data.error || '登录失败', icon: 'none' })
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('登录失败:', err)
-      Taro.showToast({ title: '登录失败', icon: 'none' })
+      const raw = String(err?.errMsg || err?.message || '')
+      const timedOut = raw.toLowerCase().indexOf('timeout') >= 0
+      Taro.showToast({
+        title: timedOut ? '登录超时，请重试' : '登录失败',
+        icon: 'none',
+      })
+    } finally {
+      setLoggingIn(false)
     }
   }
 
@@ -381,8 +392,13 @@ export default function Index() {
               <Text className='hero-subtitle'>你的个人备考助手</Text>
             </View>
             {!isLoggedIn ? (
-              <Button className='login-pill' onClick={handleLogin}>
-                登录
+              <Button
+                className='login-pill'
+                onClick={handleLogin}
+                loading={loggingIn}
+                disabled={loggingIn}
+              >
+                {loggingIn ? '登录中...' : '登录'}
               </Button>
             ) : (
               <View className='user-pill'>
