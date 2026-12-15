@@ -16,12 +16,12 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 
 ## 当前迭代
 
-**目标**：**1.0.4 已于 2026-10-21 通过微信审核并正式上线**（2026-10-07 提交，含 1.0.3 被拒后的内容板块隐藏整改 + 面试题型对齐 + 首页「内容板块见网页版」提示）。**对外宣传口径以 `utils/features.ts` 的 `SHOW_NEWS=false` / `SHOW_MATERIALS=false` 为准——要闻与素材不可见，文案不得提及**。上线后待验证：方案 A 分享闭环、首页考试倒计时、内容板块隐藏效果、首页「点击复制网址」提示交互
+**目标**：**1.0.4 已于 2026-10-21 通过微信审核并正式上线**（2026-10-07 提交，含 1.0.3 被拒后的内容板块隐藏整改 + 面试题型对齐 + 首页「内容板块见网页版」提示）。**2026-12-15 已提审 1.0.5**：语音迁腾讯云 ASR 2.0 并移到面试作答页、出题三参数（问法/取向/角度）、记录四来源 Tab、我的页三格统计、登录 loading + 超时。**对外宣传口径以 `utils/features.ts` 的 `SHOW_NEWS=false` / `SHOW_MATERIALS=false` 为准——要闻与素材不可见，文案不得提及**。上线后待验证：方案 A 分享闭环、首页考试倒计时、内容板块隐藏效果、首页「点击复制网址」提示交互
 **已完成**：
 - Taro 初始化 + Tab 页面（首页/面试/申论/要闻/我的；后因资讯类目限制隐藏要闻 → 4 个）+ 6 个分包（practice/zhenti/shenlun/history/supply/focus）
 - 微信登录（`/api/auth/wechat-login`） + 绑号制（Web 主账号 + 微信扫码绑定）
 - 5 个面试训练入口 + 申论训练模块（列表/详情/作答/AI 批改/OCR） + 政务要闻 + 练习记录
-- 语音答题（阿里云 ASR 实时流式 + AudioUploader 上传文件）
+- 语音答题（腾讯云 ASR 2.0 实时流式 + AudioUploader 上传文件）
 - 申论题型标准化 6 类（与 Web 端对齐）
 - 小程序备案通过（2026-07-16），名称改为「申面智能小助手」
 - **2026-07-17**：全部页面样式统一为首页像素风灰系设计；面试页+申论页改用首页模块布局；按钮黑/白底文字颜色 bug 修复 7 处；每日任务 v2（自定义目标 1-20，panda 按完成比例切换）；Git 推送切 SSH
@@ -35,6 +35,8 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 - **2026-09-25**：**每周素材积累功能上线（1.0.3 已提审，后因资讯类目被拒）**：tabBar「要闻」→「资讯」，资讯页顶部「要闻|素材」切换；新增共享组件 `src/components/MaterialsView/`（论点结构/金句/全文折叠/AI 点评/复制原文链接），数据复用 Web API `/api/materials/weekly`；首页 modules 加素材卡片（storage `newsDefaultView` 标记切换初始视图）。隐私指引已声明「麦克风」权限（VoiceInput 录音）。build:weapp 通过。
 - **2026-09-28**：**面试题型与 Web 端对齐（隐藏出题 bug 修复）**：原自造题型 id 中 comprehensive/planning/simulation/material 4 个未被 API typeMap 与主题池识别，静默兜底为 social —— 用户选组织管理等实际出的是社会现象题。修复：题型列表改 Web 标准 7 类（删材料题）`5586d0f`；Web 端加 TYPE_ALIASES 兼容已发布旧客户端 `e31090a`；history TYPE_MAP 当年已预留无需改。同期内容板块（要闻/素材）因个人主体资讯类目限制隐藏（`utils/features.ts` 开关），tabBar 4 个。
 - **2026-10-07**：**1.0.4 提交审核：1.0.3 内容隐藏整改入库 + 首页「内容板块见网页版」提示**：将 09-28 未提交的整改（`utils/features.ts` 开关、`components/MaterialsView/`、tabBar 去要闻、news/index 页改动）提交推送 `d34bda0`；首页「训练模块」底部新增 `.web-hint` 提示行，点击 `handleCopyWeb` 复制 `https://mianshidati.xyz`，条件渲染 `(!SHOW_NEWS || !SHOW_MATERIALS)`（主体升级恢复模块后自动消失），推送 `4df567b`；build:weapp 通过。
+- **2026-10-21**：**1.0.4 通过审核上线**（含专注页角色图改 `<Image>` 修复真机空白，`738cdb3`）。
+- **2026-12-15**：**1.0.5 提审**（本轮共 8 个提交 `738cdb3..f180e57`）：语音迁腾讯云 ASR 2.0（删阿里云 `aliyun-nls/`）、语音从申论移到面试三页+真题、出题加问法/题目取向/设问角度、练习记录四来源 Tab、我的页三格统计（面试均分/申论得分率）、请求统一 20s 超时、登录按钮 loading + 15s 超时。
 
 ---
 
@@ -52,10 +54,9 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 | **组件 SCSS 不生效** | Taro 不编译 `src/components/**/*.scss` | **必须用内联 style**（语音按钮、ImageUploader 等都改内联） |
 | **卡片/角色图真机空白** | 小程序 `background-image` **不支持引用包内本地资源**（仅网络地址或 base64），Taro 编译后指向 `assets/` 即不渲染；**模拟器正常、仅真机复现**（2026-10-21 专注页踩坑） | 一律用 `<Image src mode='aspectFit'>`，不要用 `style={{backgroundImage}}` 渲染包内图 |
 | **后台改域名仍报「不在合法域名列表」** | 「详情 → 域名信息」面板与**运行时白名单不同步**：那个圆形刷新按钮只刷显示，不重新注入；运行时白名单在启动/编译时从后台拉取（2026-12-14 配 `wss://asr.cloud.tencent.com` 踩坑） | 点一次**「编译」**重新注入；仍不行就 Cmd+Q 彻底退出工具重开。另：Console 里手调 `wx.connectSocket` 走独立 VM，未必享项目白名单，应以真实按钮路径为准 |
-| 语音 SDK 路径报错 | 相对路径错误 | `../aliyun-nls/st` → `../../utils/aliyun-nls/st` |
-| `process is not defined` | 小程序无 `process.env` | 删除环境变量引用，Token/AppKey 从后端 `/api/voice/aliyun-token` 获取 |
-| 阿里云 Token 接口 500 | Vercel 阻断 HTTP 出站，且 AccessKey 被删 | endpoint 改为 `https://`，重新创建 AccessKey，后端加缓存 |
-| 语音 wss 域名未配置 | 微信公众平台 socket 白名单缺失 | 添加 `wss://nls-gateway.cn-shanghai.aliyuncs.com` |
+| **上传报 `dist/app.json` 不存在** | Taro 编译**开始时先清空 `dist` 再写入**，编译被中途打断（Ctrl+C / 任务被杀 / 超时）就留下「清空后未写完」的半截产物：只有 `pages/` 和旧 `runtime.js`，没有 `app.json`（2026-12-15 踩坑） | 完整重跑一次 `npx taro build --type weapp` 直到出现 `Compiled successfully`，再点上传；**编译过程中不要中断** |
+| **编译卡在 `👽 Taro v4.2.0` 不动** | 前一次被杀/中断的编译与新编译重叠，或机器正忙（2026-12-15 连挂 3 次，约 30–40 分钟后同命令成功） | 先确认没有残留的 build 进程与半截 `dist`，再单线程重跑；必要时等一两分钟 |
+| **登录点击后很久无反应** | 服务端 sin1 调 `api.weixin.qq.com` 实测抖动 0.4~16 秒（`wechat-login` 路由 `fetch`，无效 code 也复现），非数据库问题 | 前端加 loading 禁用态 + 15s 超时，Web 侧 `fetch` 加 3s 超时 + 一次重试（`d7d014e`/`f180e57`） |
 | 模拟器 IDLE_TIMEOUT | 模拟器无真实音频，启动时序错误 | 真机测试，先启动录音再启动 ASR，加录音锁 |
 | 识别结果未回填文本框 | `completed` 事件 `result` 为空 | 用 `interimTextRef` 兜底，保留最终 interim 结果 |
 | **GitHub HTTPS push 频繁超时** | 本机 port 443 / HTTP2 framing 错误 | **切换为 SSH**（见根 MEMORY.md） |
@@ -69,7 +70,7 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 |------|------|------|
 | 框架 | Taro（React） | 与 Web 端 React 技术栈匹配 |
 | 用户体系 | 微信 openid → 自动创建用户 | 简化注册流程 |
-| 语音方案 | 阿里云小程序 SDK 实时流式 | 与 Web 端体验一致 |
+| 语音方案 | 腾讯云 ASR 2.0 实时 WebSocket（服务端签 wss URL，与 Web 同构 `tencentAsr.ts`） | 2026-12-14 从阿里云 NLS 迁入 |
 | 分包规划 | 主包 + 4 个分包 | 避免主包 2MB 限制 |
 | 视觉风格 | 像素风 App + 灰系（`#f5f5f5` 背景 + 圆角白卡 + 像素图标） | 与参考图风格对齐 |
 | 每日任务 | **按完成比例切换 panda 状态**（v2：自定义 1-20 目标） | 比固定次数更灵活 |
@@ -89,6 +90,8 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 
 ### 微信登录流程
 `wx.login()` 取 code → POST `/api/auth/wechat-login` → 后端 code 换 openid → 查找/创建 User → 返回 JWT → 小程序存 token，后续请求带 Authorization
+
+耗时链路（2026-12-15 实测）：小程序 → Vercel `sin1`（TLS+TTFB 1.5–2s）→ `api.weixin.qq.com`（0.4–16s 抖动）。服务端已加 `AbortController` 3s 超时 + 1 次重试（最坏约 6s），前端首页/我的页登录请求 `timeout: 15000` 并区分超时文案。首页登录按钮无反馈也一并修（`loggingIn` 禁用 + 「登录中…」）。
 
 ### 绑号制流程
 Web 端个人中心生成绑定码（32 位大写，5 分钟有效）→ 小程序「我的」输入绑定码 → 后端关联 openid 到 Web 用户 → 重新登录继承 Web 账号会员权限和练习记录
