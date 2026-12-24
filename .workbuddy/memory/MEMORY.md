@@ -6,11 +6,9 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 
 ## 项目速览
 
-- **名称**：申面智能小助手（备案已通过）
-- **路径**：`/Users/yier/Documents/daijinli网页版/daijinli-miniapp/`
-- **框架**：Taro 4.2.0 + React 18 + TypeScript + Sass
-- **编译目标**：微信小程序
-- **后端**：复用 Web 端 Next.js API（`https://www.mianshidati.xyz`）
+- **名称/路径**：申面智能小助手（备案已通过）→ `daijinli-miniapp/`
+- **框架/目标**：Taro 4.2.0 + React 18 + TypeScript + Sass → 微信小程序
+- **后端**：复用 Web API（`https://www.mianshidati.xyz`）
 
 ---
 
