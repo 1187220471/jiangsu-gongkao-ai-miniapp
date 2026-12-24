@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { request } from '../../utils/request'
 import { View, Text } from '@tarojs/components'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
@@ -8,7 +9,6 @@ import {
   type TencentAsrSliceState,
 } from '../../utils/tencentAsr'
 
-const API_BASE = 'https://www.mianshidati.xyz'
 
 /** 松手后等待服务端 final 结果的兜底上限 */
 const FINAL_TIMEOUT = 2500
@@ -128,17 +128,12 @@ export default function VoiceInput({ onTextChange, placeholder = '按住 说话'
     setIniting(true)
     setError('')
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: `${API_BASE}/api/voice/tencent-sign`,
-        header: { Authorization: `Bearer ${token}` },
-        timeout: 35000,
-      })
-      if (res.data && res.data.url) {
+      const signData = await request({ url: '/api/voice/tencent-sign', timeout: 35000 })
+      if (signData && signData.url) {
         setReady(true)
         setError('')
       } else {
-        throw new Error(res.data?.error || '获取签名失败')
+        throw new Error(signData?.error || '获取签名失败')
       }
     } catch (e: any) {
       console.error('获取语音签名失败:', e)
@@ -294,13 +289,7 @@ export default function VoiceInput({ onTextChange, placeholder = '按住 说话'
       })
 
       // 每次会话都要新的签名（voice_id 与过期时间都会变）
-      const token = Taro.getStorageSync('token')
-      const signRes = await Taro.request({
-        url: `${API_BASE}/api/voice/tencent-sign`,
-        header: { Authorization: `Bearer ${token}` },
-        timeout: 35000,
-      })
-      const signData: any = signRes.data || {}
+      const signData: any = await request({ url: '/api/voice/tencent-sign', timeout: 35000 }) || {}
       if (!signData.url) {
         throw new Error(signData.error || '获取语音识别签名失败')
       }

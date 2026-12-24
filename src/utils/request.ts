@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro'
 
+/** 服务域名唯一真源：换环境只改这里（小程序已发布版本冻结，此处仅作用于本地源码） */
 const API_BASE = 'https://www.mianshidati.xyz'
 
 /** 默认超时：微信默认 60 秒，业务上等不了那么久，超时也让错误早知道、可诊断 */
@@ -11,6 +12,18 @@ interface RequestOptions {
   data?: any
   auth?: boolean
   timeout?: number
+}
+
+/** 业务/HTTP 错误：保留 statusCode 与响应体，便于调用方区分 403 等特定状态 */
+export class RequestError extends Error {
+  statusCode: number
+  data: any
+  constructor(message: string, statusCode: number, data: any) {
+    super(message)
+    this.name = 'RequestError'
+    this.statusCode = statusCode
+    this.data = data
+  }
 }
 
 export async function request<T = any>(options: RequestOptions): Promise<T> {
@@ -44,7 +57,7 @@ export async function request<T = any>(options: RequestOptions): Promise<T> {
   }
 
   if (res.statusCode >= 400 || res.data.error) {
-    throw new Error(res.data.error || `请求失败: ${res.statusCode}`)
+    throw new RequestError(res.data.error || `请求失败: ${res.statusCode}`, res.statusCode, res.data)
   }
 
   return res.data as T

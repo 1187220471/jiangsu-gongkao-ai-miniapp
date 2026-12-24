@@ -1,5 +1,6 @@
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { request } from '../../../utils/request'
 import { useState, useEffect } from 'react'
 import './index.scss'
 
@@ -41,16 +42,7 @@ export default function ZhentiList() {
     if (selectedType) params.set('type', selectedType)
 
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: `https://www.mianshidati.xyz/api/zhenti/list?${params.toString()}`,
-        method: 'GET',
-        header: {
-          'Authorization': `Bearer ${token}`,
-        },
-      })
-
-      const data = res.data
+      const data = await request({ url: `/api/zhenti/list?${params.toString()}` })
       const list = data.questions || []
       setQuestions((prev) => (append ? [...prev, ...list] : list))
       setFilters(data.filters || { years: [], categories: [], types: [] })

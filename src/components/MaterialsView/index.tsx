@@ -1,5 +1,6 @@
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { request } from '../../utils/request'
 import { useState, useEffect } from 'react'
 import './index.scss'
 
@@ -56,15 +57,8 @@ export default function MaterialsView() {
     setLoading(true)
     setError('')
     try {
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/materials/weekly',
-        method: 'GET',
-      })
-      if (res.statusCode === 200) {
-        setData(res.data)
-      } else {
-        setError(res.data?.error || '获取素材失败')
-      }
+      const data = await request({ url: '/api/materials/weekly' })
+      setData(data)
     } catch (e) {
       setError('网络异常，请稍后重试')
     } finally {

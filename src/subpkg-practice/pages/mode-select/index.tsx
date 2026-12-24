@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
 import { interviewTypeLabel, type InterviewType } from '../../../utils/interviewTypes'
+import { request } from '../../../utils/request'
 import {
   ASK_MODE_OPTIONS,
   ANGLE_OPTIONS,
@@ -42,14 +43,9 @@ export default function ModeSelect() {
 
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/questions/generate',
+      const data = await request({
+        url: '/api/questions/generate',
         method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         data: {
           type: selectedType,
           askMode,
@@ -59,12 +55,12 @@ export default function ModeSelect() {
         },
       })
 
-      if (res.data.question) {
+      if (data.question) {
         Taro.navigateTo({
-          url: `/subpkg-practice/pages/question/index?question=${encodeURIComponent(res.data.question)}&type=${selectedType}`,
+          url: `/subpkg-practice/pages/question/index?question=${encodeURIComponent(data.question)}&type=${selectedType}`,
         })
       } else {
-        Taro.showToast({ title: res.data.error || '出题失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '出题失败', icon: 'none' })
       }
     } catch (err) {
       console.error('出题失败:', err)

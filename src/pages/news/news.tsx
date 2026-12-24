@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { request } from '../../utils/request'
 import { View, Text, ScrollView, Picker } from '@tarojs/components'
 import { useState, useEffect } from 'react'
 import MaterialsView from '../../components/MaterialsView'
@@ -108,16 +109,8 @@ export default function News() {
     setLoading(true)
     setError('')
     try {
-      const res = await Taro.request({
-        url: `https://www.mianshidati.xyz/api/news/daily?date=${date}`,
-        method: 'GET',
-      })
-      if (res.statusCode === 200) {
-        setNews(res.data)
-      } else {
-        setError(res.data?.error || '获取新闻失败')
-        setNews(null)
-      }
+      const data = await request({ url: `/api/news/daily?date=${date}` })
+      setNews(data)
     } catch (e) {
       setError('网络错误')
       setNews(null)

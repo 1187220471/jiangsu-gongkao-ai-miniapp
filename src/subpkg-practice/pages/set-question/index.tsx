@@ -5,6 +5,7 @@ import './index.scss'
 import VoiceInput from '../../../components/VoiceInput'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
+import { request } from '../../../utils/request'
 
 interface SetQuestion {
   index: number
@@ -113,38 +114,29 @@ export default function SetQuestionPage() {
     setProgress(0)
 
     const results: EvaluationResult[] = []
-    const token = Taro.getStorageSync('token')
 
     for (let i = 0; i < setData.questions.length; i++) {
       const q = setData.questions[i]
       const userAnswer = answers[i] || ''
 
       try {
-        const res = await Taro.request({
-          url: 'https://www.mianshidati.xyz/api/evaluate',
+        const data = await request({
+          url: '/api/evaluate',
           method: 'POST',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          data: {
-            question: q.question,
-            userAnswer: userAnswer.trim(),
-            type: q.type,
-          },
+          data: { question: q.question, userAnswer: userAnswer.trim(), type: q.type },
         })
 
-        if (res.data.evaluation) {
+        if (data.evaluation) {
           results.push({
-            score: res.data.score,
-            evaluation: res.data.evaluation,
-            improvedAnswer: res.data.improvedAnswer || '',
-            referenceAnswer: res.data.referenceAnswer || '',
+            score: data.score,
+            evaluation: data.evaluation,
+            improvedAnswer: data.improvedAnswer || '',
+            referenceAnswer: data.referenceAnswer || '',
           })
         } else {
           results.push({
             score: 0,
-            evaluation: res.data.error || '批改失败',
+            evaluation: data.error || '批改失败',
             improvedAnswer: '',
             referenceAnswer: '',
           })

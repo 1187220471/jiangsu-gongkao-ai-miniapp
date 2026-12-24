@@ -1,5 +1,6 @@
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { request } from '../../../utils/request'
 import { useState, useEffect, useRef } from 'react'
 import './index.scss'
 import { INTERVIEW_TYPES } from '../../../utils/interviewTypes'
@@ -51,23 +52,12 @@ export default function HistoryList() {
     latestSource.current = src
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/history',
-        method: 'GET',
-        header: {
-          'Authorization': `Bearer ${token}`,
-        },
-        data: {
-          page: nextPage,
-          pageSize: PAGE_SIZE,
-          source: src,
-        },
+      const data = await request({
+        url: '/api/history',
+        data: { page: nextPage, pageSize: PAGE_SIZE, source: src },
       })
 
       if (latestSource.current !== src) return
-
-      const data = res.data
       if (data.records) {
         if (nextPage === 1) {
           setRecords(data.records)

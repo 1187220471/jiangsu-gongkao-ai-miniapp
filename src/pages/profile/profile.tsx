@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './profile.scss'
 import { fetchSupplyBalance } from '../../utils/supply'
+import { request } from '../../utils/request'
 
 interface UserProfile {
   user: {
@@ -47,30 +48,22 @@ export default function Profile() {
       .catch((err) => console.error('获取学习点失败:', err))
   }
 
-  const loadProfile = () => {
+  const loadProfile = async () => {
     const token = Taro.getStorageSync('token')
     if (!token) {
       setProfile(null)
       return
     }
     setLoading(true)
-    Taro.request({
-      url: 'https://www.mianshidati.xyz/api/profile',
-      header: { Authorization: `Bearer ${token}` },
-      success: (res) => {
-        if (res.data && res.data.user) {
-          setProfile(res.data)
-        } else {
-          setProfile(null)
-        }
-      },
-      fail: () => {
-        setProfile(null)
-      },
-      complete: () => {
-        setLoading(false)
-      },
-    })
+    try {
+      const data = await request({ url: '/api/profile' })
+      setProfile(data && data.user ? data : null)
+    } catch (err) {
+      console.error('获取用户信息失败:', err)
+      setProfile(null)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleLogin = () => {
@@ -78,37 +71,33 @@ export default function Profile() {
     Taro.login({
       success: (res) => {
         if (res.code) {
-          Taro.request({
-            url: 'https://www.mianshidati.xyz/api/auth/wechat-login',
+          request({
+            url: '/api/auth/wechat-login',
             method: 'POST',
             data: { code: res.code },
             timeout: 15000,
-            success: (loginRes) => {
-              if (loginRes.data && loginRes.data.token) {
-                Taro.setStorageSync('token', loginRes.data.token)
-                Taro.setStorageSync('user', loginRes.data.user)
+            auth: false,
+          })
+            .then((data) => {
+              if (data && data.token) {
+                Taro.setStorageSync('token', data.token)
+                Taro.setStorageSync('user', data.user)
                 loadProfile()
                 loadSupplyBalance()
                 Taro.showToast({ title: '登录成功', icon: 'success' })
               } else {
-                Taro.showToast({
-                  title: loginRes.data?.error || '登录失败',
-                  icon: 'none',
-                })
+                Taro.showToast({ title: data?.error || '登录失败', icon: 'none' })
               }
-            },
-            fail: (err: any) => {
+            })
+            .catch((err: any) => {
               const raw = String(err?.errMsg || err?.message || '')
               const timedOut = raw.toLowerCase().indexOf('timeout') >= 0
               Taro.showToast({
                 title: timedOut ? '登录超时，请重试' : '登录失败',
                 icon: 'none',
               })
-            },
-            complete: () => {
-              setLoading(false)
-            },
-          })
+            })
+            .finally(() => setLoading(false))
         } else {
           setLoading(false)
           Taro.showToast({ title: '获取微信 code 失败', icon: 'none' })
@@ -145,32 +134,25 @@ export default function Profile() {
     }
 
     setBindLoading(true)
-    Taro.request({
-      url: 'https://www.mianshidati.xyz/api/auth/bind-wechat',
+    request({
+      url: '/api/auth/bind-wechat',
       method: 'POST',
-      header: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      data: {
-        token: bindCode.trim().toUpperCase(),
-      },
-      success: (res) => {
-        if (res.data && res.data.message) {
+      data: { token: bindCode.trim().toUpperCase() },
+    })
+      .then((data) => {
+        if (data && data.message) {
           setBindMessage('绑定成功，请退出重新登录以同步 Web 账号权限')
           setBindCode('')
           Taro.showToast({ title: '绑定成功', icon: 'success' })
         } else {
-          setBindError(res.data?.error || '绑定失败')
+          setBindError(data?.error || '绑定失败')
         }
-      },
-      fail: () => {
-        setBindError('网络错误，请稍后重试')
-      },
-      complete: () => {
-        setBindLoading(false)
-      },
-    })
+      })
+      .catch((err) => {
+        console.error('绑定失败:', err)
+        setBindError(err?.message || '网络错误，请稍后重试')
+      })
+      .finally(() => setBindLoading(false))
   }
 
   const getMemberLabel = () => {

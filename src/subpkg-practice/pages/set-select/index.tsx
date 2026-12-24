@@ -1,5 +1,6 @@
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { request } from '../../../utils/request'
 import { useState } from 'react'
 import './index.scss'
 
@@ -30,32 +31,31 @@ export default function SetSelect() {
   const handleSelect = async (mode: string) => {
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/questions/set-generate',
-        method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        data: { mode },
-      })
-
-      if (res.statusCode === 403) {
-        Taro.showModal({
-          title: '邀请用户专享',
-          content: '套题训练功能仅限邀请用户使用，可模拟真实考场环境。',
-          showCancel: false,
+      let data: any
+      try {
+        data = await request({
+          url: '/api/questions/set-generate',
+          method: 'POST',
+          data: { mode },
         })
-        return
+      } catch (err: any) {
+        if (err?.statusCode === 403) {
+          Taro.showModal({
+            title: '邀请用户专享',
+            content: '套题训练功能仅限邀请用户使用，可模拟真实考场环境。',
+            showCancel: false,
+          })
+          return
+        }
+        throw err
       }
 
-      if (res.data.questions) {
+      if (data.questions) {
         Taro.navigateTo({
-          url: `/subpkg-practice/pages/set-question/index?data=${encodeURIComponent(JSON.stringify(res.data))}`,
+          url: `/subpkg-practice/pages/set-question/index?data=${encodeURIComponent(JSON.stringify(data))}`,
         })
       } else {
-        Taro.showToast({ title: res.data.error || '生成失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '生成失败', icon: 'none' })
       }
     } catch (err) {
       console.error('生成套题失败:', err)

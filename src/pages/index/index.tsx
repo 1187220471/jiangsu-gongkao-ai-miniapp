@@ -155,21 +155,22 @@ export default function Index() {
       const { code } = await Taro.login()
       console.log('获取到 code:', code)
 
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/auth/wechat-login',
+      const data = await request({
+        url: '/api/auth/wechat-login',
         method: 'POST',
         data: { code },
         timeout: 15000,
+        auth: false,
       })
 
-      console.log('后端返回:', res.data)
+      console.log('后端返回:', data)
 
-      if (res.data.token) {
-        login(res.data.token, res.data.user)
+      if (data.token) {
+        login(data.token, data.user)
         Taro.showToast({ title: '登录成功', icon: 'success' })
       } else {
-        console.error('登录失败:', res.data)
-        Taro.showToast({ title: res.data.error || '登录失败', icon: 'none' })
+        console.error('登录失败:', data)
+        Taro.showToast({ title: data.error || '登录失败', icon: 'none' })
       }
     } catch (err: any) {
       console.error('登录失败:', err)

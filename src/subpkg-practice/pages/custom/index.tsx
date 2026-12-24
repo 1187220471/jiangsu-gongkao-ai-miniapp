@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
 import VoiceInput from '../../../components/VoiceInput'
+import { request } from '../../../utils/request'
 
 export default function CustomQuestion() {
   const [question, setQuestion] = useState('')
@@ -26,21 +27,16 @@ export default function CustomQuestion() {
     setGenerating(true)
     setReferenceAnswer('')
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/answers/generate',
+      const data = await request({
+        url: '/api/answers/generate',
         method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         data: { question: question.trim() },
       })
 
-      if (res.data.answer) {
-        setReferenceAnswer(res.data.answer)
+      if (data.answer) {
+        setReferenceAnswer(data.answer)
       } else {
-        Taro.showToast({ title: res.data.error || '生成失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '生成失败', icon: 'none' })
       }
     } catch (err) {
       console.error('生成参考答案失败:', err)
@@ -63,14 +59,9 @@ export default function CustomQuestion() {
     setEvaluateLoading(true)
     setResult(null)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/evaluate',
+      const data = await request({
+        url: '/api/evaluate',
         method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         data: {
           question: question.trim(),
           referenceAnswer: referenceAnswer || '',
@@ -79,15 +70,15 @@ export default function CustomQuestion() {
         },
       })
 
-      if (res.data.evaluation) {
+      if (data.evaluation) {
         setResult({
-          score: res.data.score,
-          evaluation: res.data.evaluation,
-          improvedAnswer: res.data.improvedAnswer || '',
-          referenceAnswer: res.data.referenceAnswer || referenceAnswer || '',
+          score: data.score,
+          evaluation: data.evaluation,
+          improvedAnswer: data.improvedAnswer || '',
+          referenceAnswer: data.referenceAnswer || referenceAnswer || '',
         })
       } else {
-        Taro.showToast({ title: res.data.error || '批改失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '批改失败', icon: 'none' })
       }
     } catch (err) {
       console.error('批改失败:', err)

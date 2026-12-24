@@ -3,9 +3,9 @@ import Taro from '@tarojs/taro'
 import { View, Text, ScrollView, Textarea, Button } from '@tarojs/components'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
+import { request } from '../../../utils/request'
 import './index.scss'
 
-const API_BASE = 'https://www.mianshidati.xyz'
 
 export default function ShenlunDetail() {
   const [question, setQuestion] = useState<any>(null)
@@ -30,16 +30,8 @@ export default function ShenlunDetail() {
   const fetchDetail = async () => {
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: `${API_BASE}/api/shenlun/detail/${id}`,
-        method: 'GET',
-        header: { Authorization: `Bearer ${token}` },
-      })
-
-      if (res.statusCode === 200 && res.data?.question) {
-        setQuestion(res.data.question)
-      }
+      const data = await request({ url: `/api/shenlun/detail/${id}` })
+      if (data?.question) setQuestion(data.question)
     } catch (err) {
       console.error('Fetch detail error:', err)
       Taro.showToast({ title: '加载失败', icon: 'none' })
@@ -55,30 +47,21 @@ export default function ShenlunDetail() {
     }
     setEvaluating(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: `${API_BASE}/api/shenlun/evaluate`,
+      const data = await request({
+        url: '/api/shenlun/evaluate',
         method: 'POST',
-        header: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         data: { questionId: Number(id), userAnswer: userAnswer.trim() },
       })
 
-      if (res.statusCode === 200 && res.data) {
-        // 完成一次练习，计入每日任务
-        completeDailyTask()
-        // 发放学习点奖励
-        earnPoints('shenlun', `shenlun-${Date.now()}`).catch((err) => {
-          console.error('发放学习点失败:', err)
-        })
-        setResult(res.data)
-        setActiveTab('result')
-        Taro.showToast({ title: '批改完成', icon: 'success' })
-      } else {
-        Taro.showToast({ title: res.data?.error || '批改失败', icon: 'none' })
-      }
+      // 完成一次练习，计入每日任务
+      completeDailyTask()
+      // 发放学习点奖励
+      earnPoints('shenlun', `shenlun-${Date.now()}`).catch((err) => {
+        console.error('发放学习点失败:', err)
+      })
+      setResult(data)
+      setActiveTab('result')
+      Taro.showToast({ title: '批改完成', icon: 'success' })
     } catch (err) {
       console.error('Evaluate error:', err)
       Taro.showToast({ title: '批改失败', icon: 'none' })
@@ -116,23 +99,18 @@ export default function ShenlunDetail() {
       const base64 = fs.readFileSync(filePath, 'base64')
 
       // 发送 base64 到后端 OCR 接口
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: `${API_BASE}/api/shenlun/ocr`,
+      const data = await request({
+        url: '/api/shenlun/ocr',
         method: 'POST',
-        header: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         data: { image: `data:image/jpeg;base64,${base64}` },
       })
 
-      if (res.statusCode === 200 && res.data?.text) {
-        setUserAnswer(res.data.text)
+      if (data?.text) {
+        setUserAnswer(data.text)
         setExpandedWrite(true)
         Taro.showToast({ title: '识别成功', icon: 'success' })
       } else {
-        Taro.showToast({ title: res.data?.error || '识别失败', icon: 'none' })
+        Taro.showToast({ title: data?.error || '识别失败', icon: 'none' })
       }
     } catch (err) {
       console.error('OCR error:', err)

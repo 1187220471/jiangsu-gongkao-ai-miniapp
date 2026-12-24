@@ -5,6 +5,7 @@ import './index.scss'
 import VoiceInput from '../../../components/VoiceInput'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
+import { request } from '../../../utils/request'
 
 export default function Question() {
   const router = useRouter()
@@ -24,21 +25,16 @@ export default function Question() {
 
     setGeneratingRef(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/answers/generate',
+      const data = await request({
+        url: '/api/answers/generate',
         method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         data: { question },
       })
 
-      if (res.data.answer) {
-        setReferenceAnswer(res.data.answer)
+      if (data.answer) {
+        setReferenceAnswer(data.answer)
       } else {
-        Taro.showToast({ title: res.data.error || '生成失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '生成失败', icon: 'none' })
       }
     } catch (err) {
       console.error('生成参考答案失败:', err)
@@ -56,22 +52,13 @@ export default function Question() {
 
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/evaluate',
+      const data = await request({
+        url: '/api/evaluate',
         method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        data: {
-          question,
-          userAnswer: answer.trim(),
-          type,
-        },
+        data: { question, userAnswer: answer.trim(), type },
       })
 
-      if (res.data.evaluation) {
+      if (data.evaluation) {
         // 完成一次练习，计入每日任务
         completeDailyTask()
         // 发放学习点奖励
@@ -80,10 +67,10 @@ export default function Question() {
         })
         // 跳转到结果页面
         Taro.navigateTo({
-          url: `/subpkg-practice/pages/result/index?result=${encodeURIComponent(JSON.stringify(res.data))}`,
+          url: `/subpkg-practice/pages/result/index?result=${encodeURIComponent(JSON.stringify(data))}`,
         })
       } else {
-        Taro.showToast({ title: res.data.error || '批改失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '批改失败', icon: 'none' })
       }
     } catch (err) {
       console.error('批改失败:', err)

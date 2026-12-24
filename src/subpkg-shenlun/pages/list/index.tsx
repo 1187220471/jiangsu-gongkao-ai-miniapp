@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import Taro from '@tarojs/taro'
+import { request } from '../../../utils/request'
 import { View, Text, ScrollView, Input } from '@tarojs/components'
 import './index.scss'
 
-const API_BASE = 'https://www.mianshidati.xyz'
 
 export default function ShenlunList() {
   const [questions, setQuestions] = useState<any[]>([])
@@ -22,7 +22,6 @@ export default function ShenlunList() {
     if (loading) return
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
       const params = new URLSearchParams()
       params.set('page', String(p))
       params.set('pageSize', '20')
@@ -30,22 +29,14 @@ export default function ShenlunList() {
       if (filters.category) params.set('category', filters.category)
       if (filters.type) params.set('type', filters.type)
 
-      const res = await Taro.request({
-        url: `${API_BASE}/api/shenlun/list?${params.toString()}`,
-        method: 'GET',
-        header: { Authorization: `Bearer ${token}` },
-      })
-
-      if (res.statusCode === 200 && res.data) {
-        const data = res.data
-        if (reset) {
-          setQuestions(data.questions || [])
-          setFilterOptions(data.filters || { years: [], categories: [], types: [] })
-        } else {
-          setQuestions((prev) => [...prev, ...(data.questions || [])])
-        }
-        setHasMore(data.questions?.length === 20)
+      const data = await request({ url: `/api/shenlun/list?${params.toString()}` })
+      if (reset) {
+        setQuestions(data.questions || [])
+        setFilterOptions(data.filters || { years: [], categories: [], types: [] })
+      } else {
+        setQuestions((prev) => [...prev, ...(data.questions || [])])
       }
+      setHasMore(data.questions?.length === 20)
     } catch (err) {
       console.error('Fetch shenlun list error:', err)
     } finally {

@@ -1,5 +1,6 @@
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
+import { request } from '../../../utils/request'
 import { useState, useEffect } from 'react'
 import './index.scss'
 
@@ -45,21 +46,13 @@ export default function HistoryDetail() {
   const fetchDetail = async () => {
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/history',
-        method: 'GET',
-        header: {
-          'Authorization': `Bearer ${token}`,
-        },
-        data: {
-          page: 1,
-          pageSize: 100,
-        },
+      const data = await request({
+        url: '/api/history',
+        data: { page: 1, pageSize: 100 },
       })
 
-      if (res.data.records) {
-        const found = res.data.records.find((r: RecordDetail) => String(r.id) === id)
+      if (data.records) {
+        const found = data.records.find((r: RecordDetail) => String(r.id) === id)
         if (found) {
           setRecord(found)
         } else {

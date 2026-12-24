@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import VoiceInput from '../../../components/VoiceInput'
 import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
+import { request } from '../../../utils/request'
 import './index.scss'
 
 interface ZhentiDetail {
@@ -58,19 +59,11 @@ export default function ZhentiDetail() {
   const fetchDetail = async () => {
     setLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: `https://www.mianshidati.xyz/api/zhenti/detail/${id}`,
-        method: 'GET',
-        header: {
-          'Authorization': `Bearer ${token}`,
-        },
-      })
-
-      if (res.data.question) {
-        setQuestion(res.data.question)
+      const data = await request({ url: `/api/zhenti/detail/${id}` })
+      if (data.question) {
+        setQuestion(data.question)
       } else {
-        Taro.showToast({ title: res.data.error || '加载失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '加载失败', icon: 'none' })
       }
     } catch (err) {
       console.error('获取详情失败:', err)
@@ -88,14 +81,9 @@ export default function ZhentiDetail() {
 
     setEvaluateLoading(true)
     try {
-      const token = Taro.getStorageSync('token')
-      const res = await Taro.request({
-        url: 'https://www.mianshidati.xyz/api/zhenti/evaluate',
+      const data = await request({
+        url: '/api/zhenti/evaluate',
         method: 'POST',
-        header: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         data: {
           questionId: question.id,
           questionText: question.questionText,
@@ -105,7 +93,7 @@ export default function ZhentiDetail() {
         },
       })
 
-      if (res.data.evaluation) {
+      if (data.evaluation) {
         // 完成一次练习，计入每日任务
         completeDailyTask()
         // 发放学习点奖励
@@ -113,14 +101,14 @@ export default function ZhentiDetail() {
           console.error('发放学习点失败:', err)
         })
         setResult({
-          score: res.data.score,
-          evaluation: res.data.evaluation,
-          improvedAnswer: res.data.improvedAnswer || '',
-          referenceAnswer: res.data.referenceAnswer || question.finalAnswer,
+          score: data.score,
+          evaluation: data.evaluation,
+          improvedAnswer: data.improvedAnswer || '',
+          referenceAnswer: data.referenceAnswer || question.finalAnswer,
         })
         setActiveTab('final')
       } else {
-        Taro.showToast({ title: res.data.error || '批改失败', icon: 'none' })
+        Taro.showToast({ title: data.error || '批改失败', icon: 'none' })
       }
     } catch (err) {
       console.error('批改失败:', err)
