@@ -54,8 +54,8 @@ export default function SetResult() {
   }
 
   const getTotalLevel = (score: number) => {
-    if (score >= 85) return '表现优秀'
-    if (score >= 70) return '表现良好'
+    if (score >= 80) return '表现优秀'
+    if (score >= 60) return '表现良好'
     return '还需练习'
   }
 
