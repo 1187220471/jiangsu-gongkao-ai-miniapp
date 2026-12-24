@@ -4,6 +4,7 @@ import { request } from '../../../utils/request'
 import { useState, useEffect, useRef } from 'react'
 import './index.scss'
 import { INTERVIEW_TYPES } from '../../../utils/interviewTypes'
+import { getScoreColor } from '../../../utils/scoreStyle'
 
 interface RecordItem {
   id: number
@@ -89,13 +90,6 @@ export default function HistoryList() {
   const getQuestionSummary = (text: string) => {
     if (!text) return ''
     return text.length > 60 ? text.slice(0, 60) + '...' : text
-  }
-
-  const getScoreColor = (score: number | null) => {
-    if (score === null || score === undefined) return '#94a3b8'
-    if (score >= 80) return '#10b981'
-    if (score >= 60) return '#f59e0b'
-    return '#ef4444'
   }
 
   return (

@@ -2,6 +2,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './index.scss'
+import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
 
 interface SetQuestion {
   index: number
@@ -40,18 +41,6 @@ export default function SetResult() {
 
   const totalScore = results.reduce((sum, r) => sum + (r.score || 0), 0)
   const avgScore = questions.length > 0 ? Math.round(totalScore / questions.length) : 0
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return '#10b981'
-    if (score >= 60) return '#f59e0b'
-    return '#ef4444'
-  }
-
-  const getScoreLevel = (score: number) => {
-    if (score >= 80) return '优秀'
-    if (score >= 60) return '良好'
-    return '待提升'
-  }
 
   const getTotalLevel = (score: number) => {
     if (score >= 80) return '表现优秀'

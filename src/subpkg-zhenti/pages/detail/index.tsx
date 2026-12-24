@@ -6,6 +6,7 @@ import { completeDailyTask } from '../../../utils/dailyTask'
 import { earnPoints } from '../../../utils/supply'
 import { request } from '../../../utils/request'
 import './index.scss'
+import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
 
 interface ZhentiDetail {
   id: number
@@ -116,18 +117,6 @@ export default function ZhentiDetail() {
     } finally {
       setEvaluateLoading(false)
     }
-  }
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return '#10b981'
-    if (score >= 60) return '#f59e0b'
-    return '#ef4444'
-  }
-
-  const getScoreLevel = (score: number) => {
-    if (score >= 80) return '优秀'
-    if (score >= 60) return '良好'
-    return '待提升'
   }
 
   if (loading) {

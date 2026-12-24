@@ -3,6 +3,7 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { request } from '../../../utils/request'
 import { useState, useEffect } from 'react'
 import './index.scss'
+import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
 
 interface RecordDetail {
   id: number
@@ -65,20 +66,6 @@ export default function HistoryDetail() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const getScoreColor = (score: number | null) => {
-    if (score === null || score === undefined) return '#94a3b8'
-    if (score >= 80) return '#10b981'
-    if (score >= 60) return '#f59e0b'
-    return '#ef4444'
-  }
-
-  const getScoreLevel = (score: number | null) => {
-    if (score === null || score === undefined) return '未批改'
-    if (score >= 80) return '优秀'
-    if (score >= 60) return '良好'
-    return '待提升'
   }
 
   if (loading) {

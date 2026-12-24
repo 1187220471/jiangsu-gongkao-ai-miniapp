@@ -2,6 +2,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './index.scss'
+import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
 
 interface EvaluationResult {
   score: number
@@ -33,18 +34,6 @@ export default function Result() {
         <Text className='loading-text'>加载中...</Text>
       </View>
     )
-  }
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return '#10b981'
-    if (score >= 60) return '#f59e0b'
-    return '#ef4444'
-  }
-
-  const getScoreLevel = (score: number) => {
-    if (score >= 80) return '优秀'
-    if (score >= 60) return '良好'
-    return '待提升'
   }
 
   return (

@@ -16,12 +16,12 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 
 ## 当前迭代
 
-**目标**：**1.0.4 已于 2026-10-21 通过微信审核并正式上线**（2026-10-07 提交，含 1.0.3 被拒后的内容板块隐藏整改 + 面试题型对齐 + 首页「内容板块见网页版」提示）。**2026-12-15 已提审 1.0.5**：语音迁腾讯云 ASR 2.0 并移到面试作答页、出题三参数（问法/取向/角度）、记录四来源 Tab、我的页三格统计、登录 loading + 超时。**对外宣传口径以 `utils/features.ts` 的 `SHOW_NEWS=false` / `SHOW_MATERIALS=false` 为准——要闻与素材不可见，文案不得提及**。上线后待验证：方案 A 分享闭环、首页考试倒计时、内容板块隐藏效果、首页「点击复制网址」提示交互
+**目标**：**1.0.4 已于 2026-10-21 通过微信审核并正式上线**（2026-10-07 提交，含 1.0.3 被拒后的内容板块隐藏整改 + 面试题型对齐 + 首页「内容板块见网页版」提示）。**2026-12-15 已提审 1.0.5**：语音迁腾讯云 ASR 2.0 并移到面试作答页、出题三参数（问法/取向/角度）、记录四来源 Tab、我的页三格统计、登录 loading + 超时。**2026-12-18 1.0.5 审核失败（涉及 AI 问答，个人主体不可用深度合成类目）→ 用户决定暂缓企业主体升级，线上保留 1.0.4，1.0.5 不重提；代码留存 `f180e57`，不再提交新版本**。**对外宣传口径以 `utils/features.ts` 的 `SHOW_NEWS=false` / `SHOW_MATERIALS=false` 为准——要闻与素材不可见，文案不得提及**
 **已完成**：
 - Taro 初始化 + Tab 页面（首页/面试/申论/要闻/我的；后因资讯类目限制隐藏要闻 → 4 个）+ 6 个分包（practice/zhenti/shenlun/history/supply/focus）
 - 微信登录（`/api/auth/wechat-login`） + 绑号制（Web 主账号 + 微信扫码绑定）
 - 5 个面试训练入口 + 申论训练模块（列表/详情/作答/AI 批改/OCR） + 政务要闻 + 练习记录
-- 语音答题（腾讯云 ASR 2.0 实时流式 + AudioUploader 上传文件）
+- 语音答题（腾讯云 ASR 2.0 实时 WebSocket，按住说话）
 - 申论题型标准化 6 类（与 Web 端对齐）
 - 小程序备案通过（2026-07-16），名称改为「申面智能小助手」
 - **2026-07-17**：全部页面样式统一为首页像素风灰系设计；面试页+申论页改用首页模块布局；按钮黑/白底文字颜色 bug 修复 7 处；每日任务 v2（自定义目标 1-20，panda 按完成比例切换）；Git 推送切 SSH
@@ -37,6 +37,7 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 - **2026-10-07**：**1.0.4 提交审核：1.0.3 内容隐藏整改入库 + 首页「内容板块见网页版」提示**：将 09-28 未提交的整改（`utils/features.ts` 开关、`components/MaterialsView/`、tabBar 去要闻、news/index 页改动）提交推送 `d34bda0`；首页「训练模块」底部新增 `.web-hint` 提示行，点击 `handleCopyWeb` 复制 `https://mianshidati.xyz`，条件渲染 `(!SHOW_NEWS || !SHOW_MATERIALS)`（主体升级恢复模块后自动消失），推送 `4df567b`；build:weapp 通过。
 - **2026-10-21**：**1.0.4 通过审核上线**（含专注页角色图改 `<Image>` 修复真机空白，`738cdb3`）。
 - **2026-12-15**：**1.0.5 提审**（本轮共 8 个提交 `738cdb3..f180e57`）：语音迁腾讯云 ASR 2.0（删阿里云 `aliyun-nls/`）、语音从申论移到面试三页+真题、出题加问法/题目取向/设问角度、练习记录四来源 Tab、我的页三格统计（面试均分/申论得分率）、请求统一 20s 超时、登录按钮 loading + 15s 超时。
+- **2026-12-18**：**1.0.5 审核失败**：驳回原因「涉及 AI 问答，需企业主体」（深度合成-AI 问答类目不对个人开放）。用户决定**暂缓企业主体升级，线上保留 1.0.4，1.0.5 不重提**。依据：Neon 统计 MAU 59（小程序 32）、经常活跃 ≥3 天 7 人（小程序含 test 3 人）、DAU 1–4；成本除企业认证 300/年外，主体变更另 300，且类目需算法备案合作（DeepSeek 官方 API 拿不到）。重开阈值见根 `.workbuddy/DECISIONS.md`。
 
 ---
 
@@ -70,15 +71,15 @@ _小程序端（Taro + 微信）的技术细节、踩坑记录、开发进度。
 |------|------|------|
 | 框架 | Taro（React） | 与 Web 端 React 技术栈匹配 |
 | 用户体系 | 微信 openid → 自动创建用户 | 简化注册流程 |
-| 语音方案 | 腾讯云 ASR 2.0 实时 WebSocket（服务端签 wss URL，与 Web 同构 `tencentAsr.ts`） | 2026-12-14 从阿里云 NLS 迁入 |
-| 分包规划 | 主包 + 4 个分包 | 避免主包 2MB 限制 |
+| 语音方案 | 腾讯云 ASR 2.0 实时 WebSocket（服务端签 wss URL，与 Web 同构 `tencentAsr.ts`） | 2026-12-11 从阿里云 NLS 迁入（小程序侧 12-14 补齐） |
+| 分包规划 | 主包 + 6 个分包（practice/zhenti/shenlun/history/supply/focus） | 避免主包 2MB 限制 |
 | 视觉风格 | 像素风 App + 灰系（`#f5f5f5` 背景 + 圆角白卡 + 像素图标） | 与参考图风格对齐 |
 | 每日任务 | **按完成比例切换 panda 状态**（v2：自定义 1-20 目标） | 比固定次数更灵活 |
 | 每日任务入口 | 首页内齿轮弹层（不放「我的」页） | 用户明确要求 |
 | Git 协议 | **SSH** | 解决本机 HTTPS 频繁超时 |
 | 补给站稀有度 | 2 档：12 普通 + 4 稀有，付费抽 80/20 | 用户要求简化（原 4 档太多） |
 | 免费抽状态 | 服务端判定（balance 接口返回 `freeDrawUsedToday`），禁用本地 storage | 本地 storage 有 UTC 时区偏差 + 多端不同步 |
-| 补给站双主题 | **独立主题池**（pixelPet / nbaStar）：各自抽取、各自图鉴；**学习点与免费抽跨主题共享**；**装备全局唯一**；免费抽固定出 common | 用户选定方案 B，两主题互不干扰 |
+| 补给站主题 | **独立主题池**（pixelPet / nbaStar；第三套 profession「百业同行」2026-12-23 Web 上线，小程序 1.0.4 冻结未同步）：各自抽取、各自图鉴；**学习点与免费抽跨主题共享**；**装备全局唯一**；免费抽固定出 common | 用户选定方案 B，各主题互不干扰 |
 | NBA 球星卡稀有度 | 库里 / 杜兰特 / 詹姆斯 = rare，其余 9 人 = common | 按知名度分配 |
 | 集齐奖励 / 称号 | **不做**：取消「集齐 16 只 +30 学习点」与称号持久化 | 用户要求简化 |
 | 专注切后台策略 | 回前台超 5 分钟弹「继续 / 放弃」（**不自动放弃、不暂停倒计时**）；不做白噪音 / 闹钟提醒 / 跨专注恢复 | 用户选定 |
@@ -103,11 +104,12 @@ subpkg-zhenti/      ← 真题参考（列表/详情）
 subpkg-shenlun/     ← 申论训练（列表/详情/OCR）
 subpkg-history/     ← 练习记录（列表/详情）
 subpkg-supply/      ← 补给站（抽卡机/图鉴/详情）
+subpkg-focus/       ← 专注（番茄钟 timer）
 ```
 
 ### 语音答题实现（2026-12-14 已迁腾讯云 ASR 2.0）
 - 组件：`src/components/VoiceInput/index.tsx`（**全内联样式**，Taro 不编译组件 SCSS）
-- 逻辑：`src/utils/tencentAsr.ts`（与 Web `src/lib/tencentAsrShared.ts` **同构副本**，改逻辑两端同步）
+- 逻辑：`src/utils/tencentAsr.ts`（仅消息解析/分片合并与 Web `src/lib/tencentAsrShared.ts` 同源，改解析逻辑两端同步；引擎由服务端 `/api/voice/tencent-sign` 决定，本文件不定义引擎常量）
 - 后端：`/api/voice/tencent-sign` 下发已签名 wss URL（SecretKey 不下发小程序）。Web 端另有 `cos-sign` / `tencent-file` 供浏览器上传录音，小程序不用
 - 流程：按住 → 立即 `recorder.start({format:'PCM', sampleRate:16000, numberOfChannels:1, frameSize:8})` → 并行拉签名 → `Taro.connectSocket` → `onFrameRecorded` 发 ArrayBuffer（未连通先缓存，`onOpen` 回放）→ 松手发 `{type:'end'}` → 等 `final:1`，兜底 2.5s
 - **顺序不能反**：拉签名要 1–2 秒，若「连上再录音」会吞掉开头，且用户快速松手时录音停不下来
@@ -130,24 +132,27 @@ subpkg-supply/      ← 补给站（抽卡机/图鉴/详情）
 ### 像素风图标
 - 4 个训练模块图标：`src/assets/icons/{microphone,scroll,newspaper,clock}.png`
 - 每个图标 16×16 网格 × 6px = 96×96 PNG
-- 配色（4 档灰 + 轻微主题色调）：
-  - 话筒：蓝灰 `#4a5568` / `#7888a0` / `#eef2f8`
-  - 笔记本：绿灰 `#4a5560` / `#78a088` / `#eef8f2`
-  - 报纸：暖灰 `#555048` / `#a09878` / `#f8f4ee`
-  - 时钟：紫灰 `#504a55` / `#8878a0` / `#f4eef8`
+- 配色（4 档灰 + 轻微主题色调）：话筒 `#4a5568/#7888a0/#eef2f8`；笔记本 `#4a5560/#78a088/#eef8f2`；报纸 `#555048/#a09878/#f8f4ee`；时钟 `#504a55/#8878a0/#f4eef8`
 - 渲染：`image-rendering: pixelated` 保持锐利
 - 容器：56×56 圆角 14px，背景为对应浅色
 
 ### 补给站（抽卡集卡）
 - 货币「学习点」获取：单题/真题/申论 +1、套题 +3、专注 30/60 分钟 +2/+4、签到 +1、分享双方各 +1（每日上限 10 次）、重复抽 +2；抽奖 3 点/次（无十连抽），每日 1 次免费（固定出普通）
 - 后端 API：`/api/supply/{balance,earn,draw,collection,equip,share,share/claim}`；分享抽使用 `source: 'share'` + `shareToken`；逻辑库 `daijinli-web/src/lib/supply.ts`
-- 16 萌宠素材：`src/assets/collection/pet-*.png`（120×120 透明底），`utils/petAssets.ts` 映射 imageUrl → 本地资源
+- 16 萌宠素材：`src/assets/collection/pet-*.png`（120×120 透明底），`utils/collectionAssets.ts` 映射 imageUrl → 本地资源（原 `petAssets.ts` 空壳已于 2026-12-24 删除）
 - 抽卡机页（`subpkg-supply/pages/draw/`）：白底机身 + 三滚筒错停（1.0/1.3/1.6s）+ 可点拉杆；滚动用 `setInterval` 100ms 切图
 - 免费抽：服务端判定（PointsLog 今日 `free:` 记录），页面 catch 到「免费已用完」自动同步状态（错误自愈）
-- 图片去底脚本：`scripts/fix-*-bg.py`（采样四角背景色 → alpha 置 0 → 裁剪居中缩放）
-- `assets-concepts/`（AI 原图 31MB）已加入 .gitignore，不入库
+- 早期去底 Python 脚本与 `assets-concepts/` 原图素材均已于 2026-12-24 从仓库移除（git 历史可查；早期素材已入库）
 
 ### 专注（番茄钟）
 - 后端：`FocusSession` 模型（userId/duration/status/startedAt/endedAt/pointsAwarded）；逻辑库 `daijinli-web/src/lib/focus.ts`（`endFocusSession` 服务端校验 `elapsed ≥ duration − 5s` 容差，否则标记 `cheated` 不发点）；API：`POST /api/focus/start`、`POST /api/focus/end`(action: complete|abandon)、`GET /api/focus/today`、`GET /api/focus/active`（清理遗留 active session，防「已有专注进行中」卡死）
 - 小程序：`subpkg-focus/pages/timer/`，三态机 `select → focusing → completed`
 - ⚠️ 踩坑（2026-07-21）：倒计时关键值（startedAt / duration / sessionId）**必须用 `useRef` 存**——用 `useState` 时 ticker 闭包捕获到 `null`，倒计时完全不动
+
+---
+
+## 2026-12-24 本地源码维护（均已本地 commit；线上 1.0.4 不受影响）
+- 评分配色统一 80/60（`fcb476f` 已 push）；24 处直连 `Taro.request` 与硬编码域名全部收口 `src/utils/request.ts`（`1aeb398` 已 push，`RequestError` 保留 403 分支）。
+- 清理：删未引用图片 24 张（含旧 `turtle-mascot-*`）、死导出 `petAssets.ts` 与 `tencentAsr.ts` 付费默认引擎常量、已入库的 `assets-concepts/` 与 4 个 Python 脚本（`ebe4b2f` 已 push）；`src/pages/shenlun/shenlun.tsx` 写死的题库数字改为 9 年（2018-2026）/27 套/109 题（本地改动）。
+- 配色与等级小重复收口：新建 `src/utils/scoreStyle.ts`（`getScoreColor` / `getScoreLevel`，80/60 规则），替换 6 个页面的重复本地函数（`news.tsx` 10 分制配色不适用，保留独立实现）。
+- 本文件此前自 12-18 起未提交的更新（1.0.5 审核失败保留 1.0.4 等）经核对有效，于 2026-12-24 一并本地提交。

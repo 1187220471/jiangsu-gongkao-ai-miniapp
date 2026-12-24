@@ -4,6 +4,7 @@ import { useState } from 'react'
 import './index.scss'
 import VoiceInput from '../../../components/VoiceInput'
 import { request } from '../../../utils/request'
+import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
 
 export default function CustomQuestion() {
   const [question, setQuestion] = useState('')
@@ -86,18 +87,6 @@ export default function CustomQuestion() {
     } finally {
       setEvaluateLoading(false)
     }
-  }
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return '#10b981'
-    if (score >= 60) return '#f59e0b'
-    return '#ef4444'
-  }
-
-  const getScoreLevel = (score: number) => {
-    if (score >= 80) return '优秀'
-    if (score >= 60) return '良好'
-    return '待提升'
   }
 
   return (
