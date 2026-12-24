@@ -1,9 +1,9 @@
 import { request } from './request'
 import type { SupplyCategory } from './theme'
 
-export type EarnType = 'answer' | 'set' | 'zhenti' | 'shenlun' | 'focus30' | 'focus60' | 'dailySign' | 'share'
+export type EarnType = 'answer' | 'set' | 'zhenti' | 'shenlun'
 
-export async function earnPoints(type: EarnType, refId?: string) {
+export async function earnPoints(type: EarnType, refId: string) {
   return request<{ balance: number; earned: number; alreadyEarned: boolean }>({
     url: '/api/supply/earn',
     method: 'POST',
@@ -103,29 +103,5 @@ export async function shareItem(itemId: number) {
     url: '/api/supply/share',
     method: 'POST',
     data: { itemId },
-  })
-}
-
-/**
- * 领取被分享的免费抽奖励
- */
-export async function claimShareReward(token: string) {
-  return request<{
-    success: boolean
-    reward: {
-      type: 'freeDraw'
-      description: string
-    }
-    sharerId: string
-    item: {
-      id: number
-      name: string
-      rarity: string
-      category: string
-    } | null
-  }>({
-    url: '/api/supply/share/claim',
-    method: 'POST',
-    data: { token },
   })
 }

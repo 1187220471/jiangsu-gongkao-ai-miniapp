@@ -11,6 +11,7 @@
     "outDir": "lib",
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "skipLibCheck": true,
     "strictNullChecks": true,
     "sourceMap": true,
     "rootDir": ".",

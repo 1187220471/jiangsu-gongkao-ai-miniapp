@@ -14,7 +14,8 @@ import {
 const FINAL_TIMEOUT = 2500
 
 interface VoiceInputProps {
-  onTextChange: (text: string) => void
+  /** 兼容直接传 setState（可接收 updater 函数）的调用方 */
+  onTextChange: (next: string | ((prev: string) => string)) => void
   value: string
   placeholder?: string
 }
@@ -151,7 +152,7 @@ export default function VoiceInput({ onTextChange, placeholder = '按住 说话'
   /** 提交最终文本（保持原有一次性回填语义） */
   const applyFinalText = useCallback((text: string) => {
     if (!text || resultAppliedRef.current) return
-    onTextChange((prev) => prev + (prev ? ' ' : '') + text)
+    onTextChange((prev: string) => prev + (prev ? ' ' : '') + text)
     resultAppliedRef.current = true
   }, [onTextChange])
 
@@ -401,7 +402,7 @@ export default function VoiceInput({ onTextChange, placeholder = '按住 说话'
         <View style={STYLES.errorBox}>
           <Text>{error}</Text>
           {!ready && (
-            <Text style={STYLES.retryText} onTap={fetchSign}>点击重试</Text>
+            <Text style={STYLES.retryText} onClick={() => { void fetchSign() }}>点击重试</Text>
           )}
         </View>
       )}

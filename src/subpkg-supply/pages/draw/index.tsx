@@ -218,7 +218,7 @@ export default function SupplyDraw() {
         <Text className='pool-section-title'>{groupName}</Text>
         <Text className='pool-section-count'>{items.length} {theme.unitLabel}</Text>
       </View>
-      <ScrollView className='pool-row' scrollX enhanced showsHorizontalScrollIndicator={false}>
+      <ScrollView className='pool-row' scrollX enhanced>
         {items.map((item) => (
           <View
             key={item.id}

@@ -319,7 +319,7 @@ export default function Profile() {
                   value={bindCode}
                   onInput={(e) => setBindCode(e.detail.value)}
                   placeholder='请输入绑定码'
-                  maxLength={32}
+                  maxlength={32}
                 />
                 <Button className='bind-btn' onClick={handleBind} loading={bindLoading}>
                   {bindLoading ? '绑定中...' : '确认绑定'}

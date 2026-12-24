@@ -9,3 +9,6 @@ node_modules/
 
 # 微信开发者工具的本地私有设置：记录谁在本机勾了什么、基础库版本，因人而异，不入库
 project.private.config.json
+
+# 本地记忆与 agent learnings（不入业务库，规则同 Web 仓库）
+.workbuddy/

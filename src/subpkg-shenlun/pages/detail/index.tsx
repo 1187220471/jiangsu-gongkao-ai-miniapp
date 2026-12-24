@@ -15,7 +15,6 @@ export default function ShenlunDetail() {
   const [userAnswer, setUserAnswer] = useState('')
   const [evaluating, setEvaluating] = useState(false)
   const [result, setResult] = useState<any>(null)
-  const [showAllMaterials, setShowAllMaterials] = useState(false)
   const [expandedMaterials, setExpandedMaterials] = useState<Record<string, boolean>>({})
   const [expandedWrite, setExpandedWrite] = useState(false)
   const [ocrLoading, setOcrLoading] = useState(false)
@@ -145,8 +144,6 @@ export default function ShenlunDetail() {
 
   const materials = question.materials || []
   const answers = question.answers || []
-  const aiAnswer = answers.find((a: any) => a.teacherName === 'AI参考答案')
-  const teacherAnswers = answers.filter((a: any) => a.teacherName !== 'AI参考答案')
 
   const tabs = [
     { key: 'material', label: '材料' },

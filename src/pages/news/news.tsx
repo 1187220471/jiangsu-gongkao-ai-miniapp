@@ -76,12 +76,6 @@ function getBeijingDateStr(date: Date): string {
   return beijingTime.toISOString().split('T')[0]
 }
 
-function getDateRangeDays(startDate: string, endDate: string): number {
-  const start = new Date(startDate)
-  const end = new Date(endDate)
-  return Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
-}
-
 export default function News() {
   const [news, setNews] = useState<NewsData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -149,7 +143,7 @@ export default function News() {
 
   // 生成最近30天的日期列表
   const generateDateList = () => {
-    const dates = []
+    const dates: string[] = []
     const today = new Date()
     for (let i = 0; i < 30; i++) {
       const date = new Date(today)

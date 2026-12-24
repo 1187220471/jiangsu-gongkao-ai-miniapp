@@ -135,7 +135,6 @@ export default function ZhentiDetail() {
     )
   }
 
-  const compItems = question.comparison?.comparison || []
   const bestId = question.comparison?.best_answer_id
 
   return (
