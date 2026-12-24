@@ -9,9 +9,9 @@ export default function Shenlun() {
   }
 
   const stats = [
-    { num: '8', label: '年真题', desc: '2018-2025' },
-    { num: '24', label: '套试卷', desc: 'A/B/C 卷' },
-    { num: '97', label: '道题目', desc: '含材料分析' },
+    { num: '9', label: '年真题', desc: '2018-2026' },
+    { num: '27', label: '套试卷', desc: 'A/B/C 卷' },
+    { num: '109', label: '道题目', desc: '含材料分析' },
   ]
 
   const features = [

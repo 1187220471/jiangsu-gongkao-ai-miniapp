@@ -1,17 +1,10 @@
 /**
- * 腾讯云实时语音识别 V2 的纯解析逻辑（与 Web 端 src/lib/tencentAsrShared.ts 同构）。
+ * 腾讯云实时语音识别 V2 的小程序端消息解析与分片合并逻辑。
  *
- * 两个仓库无代码交叉，这里保留一份小程序专用副本；改动逻辑时两端需同步。
+ * 仅「消息解析/分片合并」与 Web 端 src/lib/tencentAsrShared.ts 同源，改动解析逻辑需两端同步；
+ * 识别引擎（engine_model_type）由服务端 /api/voice/tencent-sign 签名决定，本文件不定义引擎常量。
  * 小程序环境不使用 Object.fromEntries 等较新 API，避免低版本基础库不兼容。
  */
-
-/** 大模型 2.0 引擎（按量计费、无免费额度） */
-export const DEFAULT_TENCENT_ASR_ENGINE = '16k_zh_en_2.0'
-
-/** 引擎是否属于大模型 2.0 */
-export function isPaidEngine(engine: string): boolean {
-  return /_2\.0$/.test(engine) || engine === 'bigmodel' || engine === 'hy_3.0'
-}
 
 export interface TencentAsrMessage {
   code: number
