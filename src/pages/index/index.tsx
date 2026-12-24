@@ -1,6 +1,6 @@
 import { View, Text, Button, Image, Picker } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { useState, useEffect, createContext, useContext } from 'react'
+import { useState, useEffect, createContext } from 'react'
 import './index.scss'
 import iconMicrophone from '../../assets/icons/microphone.png'
 import iconScroll from '../../assets/icons/scroll.png'
@@ -44,10 +44,6 @@ export const AuthContext = createContext<AuthContextType>({
   login: () => {},
   logout: () => {},
 })
-
-export function useAuth() {
-  return useContext(AuthContext)
-}
 
 const TARGET_PRESETS = [1, 3, 5, 10]
 

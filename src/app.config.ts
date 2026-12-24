@@ -31,7 +31,6 @@ export default defineAppConfig({
       pages: [
         'pages/list/index',
         'pages/detail/index',
-        'pages/ocr/index',
       ],
     },
     {
