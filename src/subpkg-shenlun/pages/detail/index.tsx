@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, ScrollView, Textarea, Button } from '@tarojs/components'
-import { completeDailyTask } from '../../../utils/dailyTask'
-import { earnPoints } from '../../../utils/supply'
+import { startPracticeReward, type RewardSummary } from '../../../utils/practiceReward'
+import RewardModal from '../../../components/RewardModal'
 import { request } from '../../../utils/request'
 import './index.scss'
 
@@ -15,6 +15,7 @@ export default function ShenlunDetail() {
   const [userAnswer, setUserAnswer] = useState('')
   const [evaluating, setEvaluating] = useState(false)
   const [result, setResult] = useState<any>(null)
+  const [reward, setReward] = useState<RewardSummary | null>(null)
   const [expandedMaterials, setExpandedMaterials] = useState<Record<string, boolean>>({})
   const [expandedWrite, setExpandedWrite] = useState(false)
   const [ocrLoading, setOcrLoading] = useState(false)
@@ -52,13 +53,10 @@ export default function ShenlunDetail() {
         data: { questionId: Number(id), userAnswer: userAnswer.trim() },
       })
 
-      // 完成一次练习，计入每日任务
-      completeDailyTask()
-      // 发放学习点奖励（以真实 recordId 做幂等键）
       if (data.recordId) {
-        earnPoints('shenlun', `shenlun:${data.recordId}`).catch((err) => {
-          console.error('发放学习点失败:', err)
-        })
+        const { initial, done } = startPracticeReward('shenlun', String(data.recordId))
+        setReward(initial)
+        done.then(setReward)
       }
       setResult(data)
       setActiveTab('result')
@@ -341,6 +339,7 @@ export default function ShenlunDetail() {
           </View>
         )}
       </ScrollView>
+      <RewardModal summary={reward} onClose={() => setReward(null)} />
     </View>
   )
 }

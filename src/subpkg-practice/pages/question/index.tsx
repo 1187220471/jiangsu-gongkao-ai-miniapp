@@ -3,8 +3,7 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 import './index.scss'
 import VoiceInput from '../../../components/VoiceInput'
-import { completeDailyTask } from '../../../utils/dailyTask'
-import { earnPoints } from '../../../utils/supply'
+import { startPracticeReward } from '../../../utils/practiceReward'
 import { request } from '../../../utils/request'
 
 export default function Question() {
@@ -59,16 +58,13 @@ export default function Question() {
       })
 
       if (data.evaluation) {
-        // 完成一次练习，计入每日任务
-        completeDailyTask()
-        // 发放学习点奖励（以真实 recordId 做幂等键）
-        if (data.recordId) {
-          earnPoints('answer', `answer:${data.recordId}`).catch((err) => {
-            console.error('发放学习点失败:', err)
-          })
-        }
         // 结果写本地存储、URL 只传短 key，避免大 JSON 拼 URL 超长
         const resultKey = data.recordId ? String(data.recordId) : 'latest'
+        if (data.recordId) {
+          const { initial, done } = startPracticeReward('answer', String(data.recordId))
+          Taro.setStorageSync(`practiceReward:${resultKey}`, initial)
+          done.then((finalReward) => Taro.setStorageSync(`practiceReward:${resultKey}`, finalReward))
+        }
         Taro.setStorageSync(`practiceResult:${resultKey}`, data)
         Taro.navigateTo({
           url: `/subpkg-practice/pages/result/index?key=${encodeURIComponent(resultKey)}`,

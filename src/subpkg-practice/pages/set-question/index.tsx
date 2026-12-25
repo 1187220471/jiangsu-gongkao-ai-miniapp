@@ -3,8 +3,7 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './index.scss'
 import VoiceInput from '../../../components/VoiceInput'
-import { completeDailyTask } from '../../../utils/dailyTask'
-import { earnPoints } from '../../../utils/supply'
+import { startPracticeReward } from '../../../utils/practiceReward'
 import { request } from '../../../utils/request'
 
 interface SetQuestion {
@@ -158,16 +157,14 @@ export default function SetQuestionPage() {
 
     setEvaluating(false)
 
-    // 至少 1 题真实批改成功才计 1 次任务并发整套学习点（全失败不计）
-    if (successfulRecordIds.length > 0) {
-      completeDailyTask()
-      earnPoints('set', `set:${successfulRecordIds[0]}`).catch((err) => {
-        console.error('发放学习点失败:', err)
-      })
-    }
-
     // 结果写本地存储、URL 只传短 key，避免大 JSON 拼 URL 超长
     const setKey = successfulRecordIds[0] || `set-${Date.now()}`
+    // 至少 1 题真实批改成功才计 1 次任务并发整套学习点（全失败不计）
+    if (successfulRecordIds.length > 0) {
+      const { initial, done } = startPracticeReward('set', successfulRecordIds[0])
+      Taro.setStorageSync(`setReward:${setKey}`, initial)
+      done.then((finalReward) => Taro.setStorageSync(`setReward:${setKey}`, finalReward))
+    }
     Taro.setStorageSync(`setResult:${setKey}`, { questions: setData.questions, answers, results })
     Taro.navigateTo({
       url: `/subpkg-practice/pages/set-result/index?key=${encodeURIComponent(setKey)}`,

@@ -3,6 +3,8 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './index.scss'
 import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
+import RewardModal from '../../../components/RewardModal'
+import { getActiveRewardTask, type RewardSummary } from '../../../utils/practiceReward'
 
 interface EvaluationResult {
   score: number
@@ -19,6 +21,7 @@ interface EvaluationResult {
 export default function Result() {
   const router = useRouter()
   const [result, setResult] = useState<EvaluationResult | null>(null)
+  const [reward, setReward] = useState<RewardSummary | null>(null)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
@@ -31,6 +34,21 @@ export default function Result() {
     } else {
       setLoadError('结果数据不存在或已查看')
     }
+
+    const rewardKey = `practiceReward:${key}`
+    const storedReward = Taro.getStorageSync(rewardKey) as RewardSummary | ''
+    if (storedReward && typeof storedReward === 'object') {
+      setReward(storedReward)
+      const active = getActiveRewardTask()
+      if (active) {
+        active.then((r) => {
+          setReward(r)
+          Taro.removeStorageSync(rewardKey)
+        })
+      } else {
+        Taro.removeStorageSync(rewardKey)
+      }
+    }
   }, [router.params.key])
 
   if (!result) {
@@ -42,7 +60,8 @@ export default function Result() {
   }
 
   return (
-    <ScrollView className='result-page' scrollY>
+    <>
+      <ScrollView className='result-page' scrollY>
       {/* 总分 */}
       <View className='score-section'>
         <View className='score-circle' style={{ borderColor: getScoreColor(result.score) }}>
@@ -109,6 +128,8 @@ export default function Result() {
           <Text className='action-text'>继续练习</Text>
         </View>
       </View>
-    </ScrollView>
+      </ScrollView>
+      <RewardModal summary={reward} onClose={() => setReward(null)} />
+    </>
   )
 }

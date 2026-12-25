@@ -2,8 +2,8 @@ import { View, Text, ScrollView, Textarea } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import VoiceInput from '../../../components/VoiceInput'
-import { completeDailyTask } from '../../../utils/dailyTask'
-import { earnPoints } from '../../../utils/supply'
+import { startPracticeReward, type RewardSummary } from '../../../utils/practiceReward'
+import RewardModal from '../../../components/RewardModal'
 import { request } from '../../../utils/request'
 import './index.scss'
 import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
@@ -52,6 +52,7 @@ export default function ZhentiDetail() {
   const [result, setResult] = useState<EvaluationResult | null>(null)
   const [activeTab, setActiveTab] = useState<'final' | 'compare'>('final')
   const [expandedAnswer, setExpandedAnswer] = useState<number | null>(null)
+  const [reward, setReward] = useState<RewardSummary | null>(null)
 
   useEffect(() => {
     fetchDetail()
@@ -95,13 +96,10 @@ export default function ZhentiDetail() {
       })
 
       if (data.evaluation) {
-        // 完成一次练习，计入每日任务
-        completeDailyTask()
-        // 发放学习点奖励（以真实 recordId 做幂等键）
         if (data.recordId) {
-          earnPoints('zhenti', `zhenti:${data.recordId}`).catch((err) => {
-            console.error('发放学习点失败:', err)
-          })
+          const { initial, done } = startPracticeReward('zhenti', String(data.recordId))
+          setReward(initial)
+          done.then(setReward)
         }
         setResult({
           score: data.score,
@@ -140,7 +138,8 @@ export default function ZhentiDetail() {
   const bestId = question.comparison?.best_answer_id
 
   return (
-    <ScrollView className='zhenti-detail-page' scrollY>
+    <>
+      <ScrollView className='zhenti-detail-page' scrollY>
       {/* 题目卡片 */}
       <View className='question-card'>
         <View className='question-header'>
@@ -287,5 +286,7 @@ export default function ZhentiDetail() {
         )}
       </View>
     </ScrollView>
+      <RewardModal summary={reward} onClose={() => setReward(null)} />
+    </>
   )
 }

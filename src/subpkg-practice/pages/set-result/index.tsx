@@ -3,6 +3,8 @@ import Taro, { useRouter } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import './index.scss'
 import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
+import RewardModal from '../../../components/RewardModal'
+import { getActiveRewardTask, type RewardSummary } from '../../../utils/practiceReward'
 
 interface SetQuestion {
   index: number
@@ -24,6 +26,7 @@ export default function SetResult() {
   const [answers, setAnswers] = useState<string[]>([])
   const [results, setResults] = useState<EvaluationResult[]>([])
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0)
+  const [reward, setReward] = useState<RewardSummary | null>(null)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
@@ -37,6 +40,21 @@ export default function SetResult() {
       setResults(payload.results || [])
     } else {
       setLoadError('结果数据不存在或已查看')
+    }
+
+    const rewardKey = `setReward:${key}`
+    const storedReward = Taro.getStorageSync(rewardKey) as RewardSummary | ''
+    if (storedReward && typeof storedReward === 'object') {
+      setReward(storedReward)
+      const active = getActiveRewardTask()
+      if (active) {
+        active.then((r) => {
+          setReward(r)
+          Taro.removeStorageSync(rewardKey)
+        })
+      } else {
+        Taro.removeStorageSync(rewardKey)
+      }
     }
   }, [router.params.key])
 
@@ -58,7 +76,8 @@ export default function SetResult() {
   }
 
   return (
-    <ScrollView className='set-result-page' scrollY>
+    <>
+      <ScrollView className='set-result-page' scrollY>
       {/* 总分 */}
       <View className='total-section'>
         <Text className='total-label'>套题总评</Text>
@@ -139,5 +158,7 @@ export default function SetResult() {
         </View>
       </View>
     </ScrollView>
+      <RewardModal summary={reward} onClose={() => setReward(null)} />
+    </>
   )
 }
