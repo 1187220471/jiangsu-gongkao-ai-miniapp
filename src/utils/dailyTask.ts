@@ -17,12 +17,11 @@ export interface DailyTaskState {
 /** 0=reading, 1=writing, 2=thumbsup */
 export type MascotStage = 0 | 1 | 2
 
+// 与 Web 端 src/lib/dateKey.ts 统一按北京时间 UTC+8 切日
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000
+
 function getToday(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return new Date(Date.now() + BEIJING_OFFSET_MS).toISOString().slice(0, 10)
 }
 
 function getTarget(): number {

@@ -18,10 +18,12 @@ export default function RewardModal({
     if (summary.pointsEarned > 0) {
       pointsText = `学习点 +${summary.pointsEarned}（当前余额 ${summary.pointsBalance}）`
     } else if (summary.capped) {
-      pointsText = '今日练习学习点已达 20 点上限'
+      pointsText = '今日练习学习点已达上限'
     } else {
       pointsText = '本次练习学习点已计入'
     }
+  } else if (!summary.pending) {
+    pointsText = '学习点发放失败，可稍后重试'
   }
 
   return (

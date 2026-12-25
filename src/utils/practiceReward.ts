@@ -9,9 +9,10 @@ export interface RewardSummary {
   pending: boolean
   capped?: boolean
   alreadyEarned?: boolean
+  taskKey?: string
 }
 
-let activeRewardTask: Promise<RewardSummary> | null = null
+const activeRewardTasks = new Map<string, Promise<RewardSummary>>()
 
 async function settle(type: EarnType, recordId: string, base: RewardSummary): Promise<RewardSummary> {
   try {
@@ -36,17 +37,21 @@ export function startPracticeReward(type: EarnType, recordId: string): {
   done: Promise<RewardSummary>
 } {
   const dt = completeDailyTask()
+  const taskKey = `${type}:${recordId}`
   const initial: RewardSummary = {
     count: dt.count,
     target: dt.target,
     pointsEarned: null,
     pointsBalance: null,
     pending: true,
+    taskKey,
   }
-  activeRewardTask = settle(type, recordId, initial)
-  return { initial, done: activeRewardTask }
+  const task = settle(type, recordId, initial)
+  activeRewardTasks.set(taskKey, task)
+  void task.finally(() => activeRewardTasks.delete(taskKey))
+  return { initial, done: task }
 }
 
-export function getActiveRewardTask(): Promise<RewardSummary> | null {
-  return activeRewardTask
+export function getActiveRewardTask(taskKey?: string): Promise<RewardSummary> | null {
+  return taskKey ? activeRewardTasks.get(taskKey) ?? null : null
 }

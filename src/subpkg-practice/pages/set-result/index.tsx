@@ -46,7 +46,7 @@ export default function SetResult() {
     const storedReward = Taro.getStorageSync(rewardKey) as RewardSummary | ''
     if (storedReward && typeof storedReward === 'object') {
       setReward(storedReward)
-      const active = getActiveRewardTask()
+      const active = storedReward?.taskKey ? getActiveRewardTask(storedReward.taskKey) : null
       if (active) {
         active.then((r) => {
           setReward(r)
