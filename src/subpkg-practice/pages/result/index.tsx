@@ -9,29 +9,34 @@ interface EvaluationResult {
   evaluation: string
   improvedAnswer: string
   dimensions?: {
-    name: string
+    key: string
+    label: string
     score: number
-    comment: string
+    max: number
   }[]
 }
 
 export default function Result() {
   const router = useRouter()
   const [result, setResult] = useState<EvaluationResult | null>(null)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    try {
-      const data = JSON.parse(decodeURIComponent(router.params.result || '{}'))
+    const key = router.params.key || 'latest'
+    const storageKey = `practiceResult:${key}`
+    const data = Taro.getStorageSync(storageKey) as EvaluationResult | ''
+    if (data && typeof data === 'object' && typeof data.score === 'number') {
+      Taro.removeStorageSync(storageKey)
       setResult(data)
-    } catch {
-      Taro.showToast({ title: '数据解析失败', icon: 'none' })
+    } else {
+      setLoadError('结果数据不存在或已查看')
     }
-  }, [])
+  }, [router.params.key])
 
   if (!result) {
     return (
       <View className='result-page'>
-        <Text className='loading-text'>加载中...</Text>
+        <Text className='loading-text'>{loadError || '加载中...'}</Text>
       </View>
     )
   }
@@ -55,26 +60,28 @@ export default function Result() {
       {result.dimensions && result.dimensions.length > 0 && (
         <View className='dimensions-section'>
           <Text className='section-title'>维度得分</Text>
-          {result.dimensions.map((dim, index) => (
-            <View key={index} className='dimension-item'>
-              <View className='dimension-header'>
-                <Text className='dimension-name'>{dim.name}</Text>
-                <Text className='dimension-score' style={{ color: getScoreColor(dim.score) }}>
-                  {dim.score}分
-                </Text>
+          {result.dimensions.map((dim, index) => {
+            const pct = dim.max > 0 ? Math.min(100, Math.max(0, (dim.score / dim.max) * 100)) : 0
+            return (
+              <View key={index} className='dimension-item'>
+                <View className='dimension-header'>
+                  <Text className='dimension-name'>{dim.label}</Text>
+                  <Text className='dimension-score' style={{ color: getScoreColor(dim.score, dim.max) }}>
+                    {dim.score}/{dim.max}分
+                  </Text>
+                </View>
+                <View className='dimension-bar-bg'>
+                  <View
+                    className='dimension-bar-fill'
+                    style={{
+                      width: `${pct}%`,
+                      background: getScoreColor(dim.score, dim.max),
+                    }}
+                  />
+                </View>
               </View>
-              <View className='dimension-bar-bg'>
-                <View
-                  className='dimension-bar-fill'
-                  style={{
-                    width: `${dim.score}%`,
-                    background: getScoreColor(dim.score),
-                  }}
-                />
-              </View>
-              <Text className='dimension-comment'>{dim.comment}</Text>
-            </View>
-          ))}
+            )
+          })}
         </View>
       )}
 

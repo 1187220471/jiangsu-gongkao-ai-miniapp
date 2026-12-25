@@ -97,10 +97,12 @@ export default function ZhentiDetail() {
       if (data.evaluation) {
         // 完成一次练习，计入每日任务
         completeDailyTask()
-        // 发放学习点奖励
-        earnPoints('zhenti', `zhenti-${Date.now()}`).catch((err) => {
-          console.error('发放学习点失败:', err)
-        })
+        // 发放学习点奖励（以真实 recordId 做幂等键）
+        if (data.recordId) {
+          earnPoints('zhenti', `zhenti:${data.recordId}`).catch((err) => {
+            console.error('发放学习点失败:', err)
+          })
+        }
         setResult({
           score: data.score,
           evaluation: data.evaluation,

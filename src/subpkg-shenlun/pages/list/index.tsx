@@ -196,7 +196,7 @@ export default function ShenlunList() {
                 </View>
                 <Text className='question-text'>{q.questionText}</Text>
                 <View className='card-footer'>
-                  <Text className='footer-info'>{q.score}分 · {q.wordLimit}字</Text>
+                  <Text className='footer-info'>{q.score}分 · {q.wordLimit || ''}</Text>
                   <Text className='footer-info'>{q.answerCount}个答案</Text>
                 </View>
               </View>

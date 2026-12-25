@@ -54,10 +54,12 @@ export default function ShenlunDetail() {
 
       // 完成一次练习，计入每日任务
       completeDailyTask()
-      // 发放学习点奖励
-      earnPoints('shenlun', `shenlun-${Date.now()}`).catch((err) => {
-        console.error('发放学习点失败:', err)
-      })
+      // 发放学习点奖励（以真实 recordId 做幂等键）
+      if (data.recordId) {
+        earnPoints('shenlun', `shenlun:${data.recordId}`).catch((err) => {
+          console.error('发放学习点失败:', err)
+        })
+      }
       setResult(data)
       setActiveTab('result')
       Taro.showToast({ title: '批改完成', icon: 'success' })
@@ -165,7 +167,7 @@ export default function ShenlunDetail() {
           <Text className='meta-text'>{question.examYear}年</Text>
           <Text className='meta-text'>{question.questionType}</Text>
           <Text className='meta-text'>{question.score}分</Text>
-          <Text className='meta-text'>{question.wordLimit}字</Text>
+          <Text className='meta-text'>{question.wordLimit || ''}</Text>
         </View>
       </View>
 
@@ -254,7 +256,7 @@ export default function ShenlunDetail() {
             
             {expandedWrite && (
               <>
-                <Text className='word-limit'>字数限制：{question.wordLimit}字</Text>
+                <Text className='word-limit'>字数限制：{question.wordLimit || ''}</Text>
                 
                 {/* OCR 识别按钮 */}
                 <View className='ocr-btn' onClick={handleOcr}>

@@ -6,7 +6,7 @@ import './index.scss'
 import { getScoreColor, getScoreLevel } from '../../../utils/scoreStyle'
 
 interface RecordDetail {
-  id: number
+  id: string
   questionType: string
   question: string
   userAnswer: string
@@ -14,6 +14,7 @@ interface RecordDetail {
   evaluation: string
   improvedAnswer: string
   score: number | null
+  maxScore?: number | null
   createdAt: string
 }
 
@@ -47,19 +48,31 @@ export default function HistoryDetail() {
   const fetchDetail = async () => {
     setLoading(true)
     try {
-      const data = await request({
-        url: '/api/history',
-        data: { page: 1, pageSize: 100 },
-      })
+      // 正常从列表进入：直接读点击时缓存的完整记录（不依赖分页接口 pageSize 上限）
+      const cached = Taro.getStorageSync('historyDetailCache') as RecordDetail | ''
+      if (cached && typeof cached === 'object' && String(cached.id) === String(id)) {
+        Taro.removeStorageSync('historyDetailCache')
+        setRecord(cached)
+        return
+      }
 
-      if (data.records) {
-        const found = data.records.find((r: RecordDetail) => String(r.id) === id)
+      // 直接打开详情页 / 缓存失效：服务端 pageSize 上限为 20，按页查找直到命中
+      let page = 1
+      let totalPages = 1
+      do {
+        const data = await request({
+          url: '/api/history',
+          data: { page, pageSize: 20 },
+        })
+        const found = (data.records || []).find((r: RecordDetail) => String(r.id) === String(id))
         if (found) {
           setRecord(found)
-        } else {
-          Taro.showToast({ title: '记录不存在', icon: 'none' })
+          return
         }
-      }
+        totalPages = Number(data.totalPages) || 1
+        page += 1
+      } while (page <= totalPages)
+      Taro.showToast({ title: '记录不存在', icon: 'none' })
     } catch (err) {
       console.error('获取记录失败:', err)
       Taro.showToast({ title: '加载失败', icon: 'none' })
@@ -92,8 +105,8 @@ export default function HistoryDetail() {
           <Text className='question-type'>
             {TYPE_MAP[record.questionType] || record.questionType || '练习'}
           </Text>
-          <Text className='question-score' style={{ color: getScoreColor(record.score) }}>
-            {record.score !== null && record.score !== undefined ? `${record.score}分 · ${getScoreLevel(record.score)}` : '未批改'}
+          <Text className='question-score' style={{ color: getScoreColor(record.score, record.maxScore) }}>
+            {record.score !== null && record.score !== undefined ? `${record.score}分 · ${getScoreLevel(record.score, record.maxScore)}` : '未批改'}
           </Text>
         </View>
         <Text className='question-text'>{record.question}</Text>

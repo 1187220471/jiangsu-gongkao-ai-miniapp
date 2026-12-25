@@ -4,7 +4,7 @@ import type { SupplyCategory } from './theme'
 export type EarnType = 'answer' | 'set' | 'zhenti' | 'shenlun'
 
 export async function earnPoints(type: EarnType, refId: string) {
-  return request<{ balance: number; earned: number; alreadyEarned: boolean }>({
+  return request<{ balance: number; earned: number; alreadyEarned: boolean; capped?: boolean }>({
     url: '/api/supply/earn',
     method: 'POST',
     data: { type, refId },

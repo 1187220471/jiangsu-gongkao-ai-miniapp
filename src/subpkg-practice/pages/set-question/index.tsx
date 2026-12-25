@@ -114,6 +114,7 @@ export default function SetQuestionPage() {
     setProgress(0)
 
     const results: EvaluationResult[] = []
+    const successfulRecordIds: string[] = []
 
     for (let i = 0; i < setData.questions.length; i++) {
       const q = setData.questions[i]
@@ -133,6 +134,7 @@ export default function SetQuestionPage() {
             improvedAnswer: data.improvedAnswer || '',
             referenceAnswer: data.referenceAnswer || '',
           })
+          if (data.recordId) successfulRecordIds.push(String(data.recordId))
         } else {
           results.push({
             score: 0,
@@ -156,16 +158,19 @@ export default function SetQuestionPage() {
 
     setEvaluating(false)
 
-    // 完成一次套题练习，计入每日任务
-    completeDailyTask()
-    // 发放学习点奖励
-    earnPoints('set', `set-${Date.now()}`).catch((err) => {
-      console.error('发放学习点失败:', err)
-    })
+    // 至少 1 题真实批改成功才计 1 次任务并发整套学习点（全失败不计）
+    if (successfulRecordIds.length > 0) {
+      completeDailyTask()
+      earnPoints('set', `set:${successfulRecordIds[0]}`).catch((err) => {
+        console.error('发放学习点失败:', err)
+      })
+    }
 
-    // 跳转到结果页
+    // 结果写本地存储、URL 只传短 key，避免大 JSON 拼 URL 超长
+    const setKey = successfulRecordIds[0] || `set-${Date.now()}`
+    Taro.setStorageSync(`setResult:${setKey}`, { questions: setData.questions, answers, results })
     Taro.navigateTo({
-      url: `/subpkg-practice/pages/set-result/index?results=${encodeURIComponent(JSON.stringify(results))}&questions=${encodeURIComponent(JSON.stringify(setData.questions))}&answers=${encodeURIComponent(JSON.stringify(answers))}`,
+      url: `/subpkg-practice/pages/set-result/index?key=${encodeURIComponent(setKey)}`,
     })
   }
 

@@ -61,13 +61,17 @@ export default function Question() {
       if (data.evaluation) {
         // 完成一次练习，计入每日任务
         completeDailyTask()
-        // 发放学习点奖励
-        earnPoints('answer', `answer-${Date.now()}`).catch((err) => {
-          console.error('发放学习点失败:', err)
-        })
-        // 跳转到结果页面
+        // 发放学习点奖励（以真实 recordId 做幂等键）
+        if (data.recordId) {
+          earnPoints('answer', `answer:${data.recordId}`).catch((err) => {
+            console.error('发放学习点失败:', err)
+          })
+        }
+        // 结果写本地存储、URL 只传短 key，避免大 JSON 拼 URL 超长
+        const resultKey = data.recordId ? String(data.recordId) : 'latest'
+        Taro.setStorageSync(`practiceResult:${resultKey}`, data)
         Taro.navigateTo({
-          url: `/subpkg-practice/pages/result/index?result=${encodeURIComponent(JSON.stringify(data))}`,
+          url: `/subpkg-practice/pages/result/index?key=${encodeURIComponent(resultKey)}`,
         })
       } else {
         Taro.showToast({ title: data.error || '批改失败', icon: 'none' })

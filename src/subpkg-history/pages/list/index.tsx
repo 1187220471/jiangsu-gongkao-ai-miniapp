@@ -7,13 +7,14 @@ import { INTERVIEW_TYPES } from '../../../utils/interviewTypes'
 import { getScoreColor } from '../../../utils/scoreStyle'
 
 interface RecordItem {
-  id: number
+  id: string
   questionType: string
   question: string
   userAnswer: string
   evaluation: string
   improvedAnswer: string
   score: number | null
+  maxScore?: number | null
   createdAt: string
 }
 
@@ -130,6 +131,7 @@ export default function HistoryList() {
                 key={record.id}
                 className='record-card'
                 onClick={() => {
+                  Taro.setStorageSync('historyDetailCache', record)
                   Taro.navigateTo({
                     url: `/subpkg-history/pages/detail/index?id=${record.id}`,
                   })
@@ -145,8 +147,8 @@ export default function HistoryList() {
                 <View className='record-footer'>
                   <Text className='record-answer-count'>我的作答 {record.userAnswer?.length || 0} 字</Text>
                   {record.score !== null && record.score !== undefined ? (
-                    <View className='record-score' style={{ background: `${getScoreColor(record.score)}15` }}>
-                      <Text className='score-text' style={{ color: getScoreColor(record.score) }}>
+                    <View className='record-score' style={{ background: `${getScoreColor(record.score, record.maxScore)}15` }}>
+                      <Text className='score-text' style={{ color: getScoreColor(record.score, record.maxScore) }}>
                         {record.score}分
                       </Text>
                     </View>

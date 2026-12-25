@@ -24,20 +24,21 @@ export default function SetResult() {
   const [answers, setAnswers] = useState<string[]>([])
   const [results, setResults] = useState<EvaluationResult[]>([])
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    try {
-      const q = JSON.parse(decodeURIComponent(router.params.questions || '[]'))
-      const a = JSON.parse(decodeURIComponent(router.params.answers || '[]'))
-      const r = JSON.parse(decodeURIComponent(router.params.results || '[]'))
-      setQuestions(q)
-      setAnswers(a)
-      setResults(r)
-    } catch (err) {
-      console.error('解析结果数据失败:', err)
-      Taro.showToast({ title: '数据加载失败', icon: 'none' })
+    const key = router.params.key || 'latest'
+    const storageKey = `setResult:${key}`
+    const payload = Taro.getStorageSync(storageKey) as { questions?: SetQuestion[]; answers?: string[]; results?: EvaluationResult[] } | ''
+    if (payload && typeof payload === 'object' && Array.isArray(payload.questions)) {
+      Taro.removeStorageSync(storageKey)
+      setQuestions(payload.questions || [])
+      setAnswers(payload.answers || [])
+      setResults(payload.results || [])
+    } else {
+      setLoadError('结果数据不存在或已查看')
     }
-  }, [])
+  }, [router.params.key])
 
   const totalScore = results.reduce((sum, r) => sum + (r.score || 0), 0)
   const avgScore = questions.length > 0 ? Math.round(totalScore / questions.length) : 0
@@ -51,7 +52,7 @@ export default function SetResult() {
   if (questions.length === 0) {
     return (
       <View className='set-result-page'>
-        <Text className='loading-text'>加载中...</Text>
+        <Text className='loading-text'>{loadError || '加载中...'}</Text>
       </View>
     )
   }
