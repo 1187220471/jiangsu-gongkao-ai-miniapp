@@ -242,9 +242,9 @@ export default function ZhentiDetail() {
           <View className='tab-content'>
             <View className='compare-overview'>
               {[
-                { id: 1, score: question.score1, temp: '0.9' },
-                { id: 2, score: question.score2, temp: '0.7' },
-                { id: 3, score: question.score3, temp: '0.5' },
+                { id: 1, score: question.score1 },
+                { id: 2, score: question.score2 },
+                { id: 3, score: question.score3 },
               ].map((a) => {
                 const isBest = bestId === a.id
                 return (
@@ -257,7 +257,6 @@ export default function ZhentiDetail() {
                     <Text className='compare-score' style={{ color: getScoreColor(a.score) }}>
                       {a.score}
                     </Text>
-                    <Text className='compare-temp'>temp={a.temp}</Text>
                     {isBest && <Text className='best-tag'>🏆</Text>}
                   </View>
                 )

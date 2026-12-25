@@ -55,10 +55,14 @@ export default function SupplyDraw() {
   const [reelIndex, setReelIndex] = useState(0)
   const [stoppedCount, setStoppedCount] = useState(0)
   const reelTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const animTimers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   useEffect(() => {
     fetchData()
-    return () => stopReel()
+    return () => {
+      stopReel()
+      clearAnimTimers()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category])
 
@@ -67,6 +71,11 @@ export default function SupplyDraw() {
       clearInterval(reelTimer.current)
       reelTimer.current = null
     }
+  }
+
+  const clearAnimTimers = () => {
+    animTimers.current.forEach((timer) => clearTimeout(timer))
+    animTimers.current = []
   }
 
   const startReel = () => {
@@ -118,23 +127,25 @@ export default function SupplyDraw() {
       const data = await drawItem(source, category, shareToken)
 
       setOutcome(data)
-      setTimeout(() => setStoppedCount(1), 1000)
-      setTimeout(() => setStoppedCount(2), 1300)
-      setTimeout(() => {
-        setStoppedCount(3)
-        stopReel()
-        setAnimating(false)
-        setBalance(data.balance)
-        if (source === 'free') {
-          setFreeUsed(true)
-        }
-        if (source === 'share') {
-          setShareToken(undefined)
-        }
-        setShowModal(true)
+      animTimers.current.push(setTimeout(() => setStoppedCount(1), 1000))
+      animTimers.current.push(setTimeout(() => setStoppedCount(2), 1300))
+      animTimers.current.push(
+        setTimeout(() => {
+          setStoppedCount(3)
+          stopReel()
+          setAnimating(false)
+          setBalance(data.balance)
+          if (source === 'free') {
+            setFreeUsed(true)
+          }
+          if (source === 'share') {
+            setShareToken(undefined)
+          }
+          setShowModal(true)
 
-        fetchData()
-      }, 1600)
+          fetchData()
+        }, 1600)
+      )
     } catch (err) {
       stopReel()
       setAnimating(false)

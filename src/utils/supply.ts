@@ -23,42 +23,32 @@ export async function fetchSupplyBalance(category?: SupplyCategory) {
   })
 }
 
+export interface CollectionItem {
+  id: number
+  name: string
+  rarity: string
+  imageUrl: string
+  category: string
+  description?: string | null
+  collected: boolean
+  isEquipped: boolean
+  obtainedAt: string | null
+}
+
+export interface CollectionResponse {
+  items: CollectionItem[]
+  total: number
+  collected: number
+}
+
 export async function fetchCollection(category: SupplyCategory = 'pixelPet') {
-  return request<{
-    items: Array<{
-      id: number
-      name: string
-      rarity: string
-      imageUrl: string
-      category: string
-      description?: string | null
-      collected: boolean
-      isEquipped: boolean
-      obtainedAt: string | null
-    }>
-    total: number
-    collected: number
-  }>({
+  return request<CollectionResponse>({
     url: `/api/supply/collection?category=${category}`,
   })
 }
 
 export async function fetchAllCollection() {
-  return request<{
-    items: Array<{
-      id: number
-      name: string
-      rarity: string
-      imageUrl: string
-      category: string
-      description?: string | null
-      collected: boolean
-      isEquipped: boolean
-      obtainedAt: string | null
-    }>
-    total: number
-    collected: number
-  }>({
+  return request<CollectionResponse>({
     url: '/api/supply/collection?category=all',
   })
 }

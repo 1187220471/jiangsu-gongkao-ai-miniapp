@@ -37,6 +37,23 @@ function computeProgress(count: number, target: number): number {
   return Math.round((count / target) * 100)
 }
 
+function readTodayCount(today: string): number {
+  const storedDate = Taro.getStorageSync<string>(DAILY_TASK_DATE_KEY) || ''
+  if (storedDate !== today) return 0
+  const storedCount = Taro.getStorageSync<number>(DAILY_TASK_COUNT_KEY)
+  return typeof storedCount === 'number' && storedCount >= 0 ? storedCount : 0
+}
+
+function buildState(count: number, target: number, today: string): DailyTaskState {
+  return {
+    count,
+    target,
+    completed: count >= target,
+    date: today,
+    progress: computeProgress(count, target),
+  }
+}
+
 export function getMascotStage(progress: number): MascotStage {
   if (progress >= 66) return 2
   if (progress >= 33) return 1
@@ -45,36 +62,15 @@ export function getMascotStage(progress: number): MascotStage {
 
 export function getDailyTask(): DailyTaskState {
   const today = getToday()
-  const storedDate = Taro.getStorageSync<string>(DAILY_TASK_DATE_KEY) || ''
   const target = getTarget()
-  let count = 0
-
-  if (storedDate === today) {
-    const storedCount = Taro.getStorageSync<number>(DAILY_TASK_COUNT_KEY)
-    count = typeof storedCount === 'number' && storedCount >= 0 ? storedCount : 0
-  }
-
-  count = Math.min(count, target)
-
-  return {
-    count,
-    target,
-    completed: count >= target,
-    date: today,
-    progress: computeProgress(count, target),
-  }
+  const count = Math.min(readTodayCount(today), target)
+  return buildState(count, target, today)
 }
 
 export function completeDailyTask(): DailyTaskState {
   const today = getToday()
-  const storedDate = Taro.getStorageSync<string>(DAILY_TASK_DATE_KEY) || ''
   const target = getTarget()
-  let count = 0
-
-  if (storedDate === today) {
-    const storedCount = Taro.getStorageSync<number>(DAILY_TASK_COUNT_KEY)
-    count = typeof storedCount === 'number' && storedCount >= 0 ? storedCount : 0
-  }
+  let count = readTodayCount(today)
 
   if (count < target) {
     count += 1
@@ -83,39 +79,19 @@ export function completeDailyTask(): DailyTaskState {
   Taro.setStorageSync(DAILY_TASK_DATE_KEY, today)
   Taro.setStorageSync(DAILY_TASK_COUNT_KEY, count)
 
-  return {
-    count,
-    target,
-    completed: count >= target,
-    date: today,
-    progress: computeProgress(count, target),
-  }
+  return buildState(count, target, today)
 }
 
 export function setDailyTaskTarget(n: number): DailyTaskState {
   const today = getToday()
   const target = Math.max(1, Math.min(MAX_TARGET, Math.round(n)))
-  let count = 0
-
-  const storedDate = Taro.getStorageSync<string>(DAILY_TASK_DATE_KEY) || ''
-  if (storedDate === today) {
-    const storedCount = Taro.getStorageSync<number>(DAILY_TASK_COUNT_KEY)
-    count = typeof storedCount === 'number' && storedCount >= 0 ? storedCount : 0
-  }
-
-  count = Math.min(count, target)
+  const count = Math.min(readTodayCount(today), target)
 
   Taro.setStorageSync(DAILY_TASK_TARGET_KEY, target)
   Taro.setStorageSync(DAILY_TASK_DATE_KEY, today)
   Taro.setStorageSync(DAILY_TASK_COUNT_KEY, count)
 
-  return {
-    count,
-    target,
-    completed: count >= target,
-    date: today,
-    progress: computeProgress(count, target),
-  }
+  return buildState(count, target, today)
 }
 
 export function getTaskHint(count: number, target: number): string {

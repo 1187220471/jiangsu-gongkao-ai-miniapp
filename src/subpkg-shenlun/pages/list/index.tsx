@@ -4,9 +4,38 @@ import { request } from '../../../utils/request'
 import { View, Text, ScrollView, Input } from '@tarojs/components'
 import './index.scss'
 
+interface ShenlunQuestion {
+  id: number
+  questionNumber?: number | string
+  questionText?: string
+  questionType: string
+  examYear?: number | string
+  examTitle?: string
+  score?: number | string
+  wordLimit?: string
+  answerCount?: number
+}
+
+const TYPE_MAP: Record<string, string> = {
+  '归纳概括': '归纳',
+  '综合分析': '分析',
+  '提出对策': '对策',
+  '贯彻执行/公文写作': '贯彻',
+  '大作文': '作文',
+  '经验总结': '经验',
+}
+
+const TYPE_COLOR_MAP: Record<string, string> = {
+  '归纳概括': '#3b82f6',
+  '综合分析': '#8b5cf6',
+  '提出对策': '#10b981',
+  '贯彻执行/公文写作': '#f59e0b',
+  '大作文': '#ef4444',
+  '经验总结': '#06b6d4',
+}
 
 export default function ShenlunList() {
-  const [questions, setQuestions] = useState<any[]>([])
+  const [questions, setQuestions] = useState<ShenlunQuestion[]>([])
   const [loading, setLoading] = useState(false)
   const [filters, setFilters] = useState({ year: '', category: '', type: '' })
   const [filterOptions, setFilterOptions] = useState({ years: [], categories: [], types: [] })
@@ -60,32 +89,14 @@ export default function ShenlunList() {
     ? questions.filter((q) => q.questionText?.includes(keyword) || q.examTitle?.includes(keyword))
     : questions
 
-  const groupedQuestions = filteredQuestions.reduce((groups: any, q: any) => {
-    const year = q.examYear
+  const groupedQuestions = filteredQuestions.reduce<Record<string, ShenlunQuestion[]>>((groups, q) => {
+    const year = String(q.examYear ?? '')
     if (!groups[year]) groups[year] = []
     groups[year].push(q)
     return groups
   }, {})
 
   const yearKeys = Object.keys(groupedQuestions).sort((a, b) => Number(b) - Number(a))
-
-  const typeMap: Record<string, string> = {
-    '归纳概括': '归纳',
-    '综合分析': '分析',
-    '提出对策': '对策',
-    '贯彻执行/公文写作': '贯彻',
-    '大作文': '作文',
-    '经验总结': '经验',
-  }
-
-  const typeColorMap: Record<string, string> = {
-    '归纳概括': '#3b82f6',
-    '综合分析': '#8b5cf6',
-    '提出对策': '#10b981',
-    '贯彻执行/公文写作': '#f59e0b',
-    '大作文': '#ef4444',
-    '经验总结': '#06b6d4',
-  }
 
   return (
     <View className='shenlun-list'>
@@ -177,7 +188,7 @@ export default function ShenlunList() {
               <Text className='year-text'>{year}年</Text>
               <Text className='year-count'>{groupedQuestions[year].length} 题</Text>
             </View>
-            {groupedQuestions[year].map((q: any) => (
+            {groupedQuestions[year].map((q) => (
               <View
                 key={q.id}
                 className='question-card'
@@ -187,10 +198,10 @@ export default function ShenlunList() {
                   <Text className='question-number'>第{q.questionNumber}题</Text>
                   <View
                     className='type-tag'
-                    style={{ borderColor: typeColorMap[q.questionType] || '#94a3b8' }}
+                    style={{ borderColor: TYPE_COLOR_MAP[q.questionType] || '#94a3b8' }}
                   >
-                    <Text className='type-tag-text' style={{ color: typeColorMap[q.questionType] || '#94a3b8' }}>
-                      {typeMap[q.questionType] || q.questionType}
+                    <Text className='type-tag-text' style={{ color: TYPE_COLOR_MAP[q.questionType] || '#94a3b8' }}>
+                      {TYPE_MAP[q.questionType] || q.questionType}
                     </Text>
                   </View>
                 </View>

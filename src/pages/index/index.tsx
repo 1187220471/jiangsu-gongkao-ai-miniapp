@@ -1,6 +1,6 @@
 import { View, Text, Button, Image, Picker } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { useState, useEffect, createContext } from 'react'
+import { useState, useEffect } from 'react'
 import './index.scss'
 import iconMicrophone from '../../assets/icons/microphone.png'
 import iconScroll from '../../assets/icons/scroll.png'
@@ -27,23 +27,6 @@ import {
   clearCustomExam,
   type ExamItem,
 } from '../../utils/examCountdown'
-
-// 全局登录状态
-interface AuthContextType {
-  isLoggedIn: boolean
-  user: { id: string; username: string; nickname: string | null } | null
-  token: string | null
-  login: (token: string, user: any) => void
-  logout: () => void
-}
-
-export const AuthContext = createContext<AuthContextType>({
-  isLoggedIn: false,
-  user: null,
-  token: null,
-  login: () => {},
-  logout: () => {},
-})
 
 const TARGET_PRESETS = [1, 3, 5, 10]
 
@@ -106,8 +89,6 @@ export default function Index() {
           }
         })
         .catch((err) => console.error('获取学习点失败:', err))
-
-      fetchAllCollection()
     }
 
     // 获取今日专注时长
@@ -140,20 +121,11 @@ export default function Index() {
     setIsLoggedIn(true)
   }
 
-  const logout = () => {
-    Taro.removeStorageSync('token')
-    Taro.removeStorageSync('user')
-    setToken(null)
-    setUser(null)
-    setIsLoggedIn(false)
-  }
-
   const handleLogin = async () => {
     if (loggingIn) return
     setLoggingIn(true)
     try {
       const { code } = await Taro.login()
-      console.log('获取到 code:', code)
 
       const data = await request({
         url: '/api/auth/wechat-login',
@@ -162,8 +134,6 @@ export default function Index() {
         timeout: 15000,
         auth: false,
       })
-
-      console.log('后端返回:', data)
 
       if (data.token) {
         login(data.token, data.user)
@@ -379,8 +349,7 @@ export default function Index() {
   }
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn, user, token, login, logout }}>
-      <View className='index'>
+    <View className='index'>
         {/* 顶部 Hero 卡片 */}
         <View className='hero-card'>
           <View className='hero-header'>
@@ -695,6 +664,5 @@ export default function Index() {
           </View>
         )}
       </View>
-    </AuthContext.Provider>
   )
 }
